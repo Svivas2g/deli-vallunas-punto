@@ -1,0 +1,426 @@
+/* ---------------- Estructura general ---------------- */
+
+.pantalla {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---------------- Barra superior ---------------- */
+
+.barra {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  grid-template-areas: 'marca tiempo cifras estado botones';
+  align-items: center;
+  gap: 0.5rem clamp(0.75rem, 1.4vw, 1.75rem);
+  padding: 0.45rem clamp(0.75rem, 1.5vw, 1.5rem);
+  background: var(--rojo);
+  color: #fff;
+  border-bottom: 3px solid var(--dorado);
+}
+
+/* Cenefa dorada: la misma idea del borde ornamental del logo. */
+.barra::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 7px;
+  background: radial-gradient(circle at 50% 0, var(--dorado) 0 4.5px, transparent 5px) 0 0 / 14px 7px repeat-x;
+  pointer-events: none;
+}
+
+.barra :focus-visible {
+  outline-color: var(--dorado-claro);
+}
+
+.barra-marca {
+  grid-area: marca;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.barra-logo {
+  height: clamp(40px, 3.2rem, 72px);
+  width: auto;
+}
+
+.barra-titulo {
+  font-family: var(--pincel);
+  font-size: 1.7rem;
+  line-height: 1;
+  color: var(--dorado-claro);
+}
+
+.barra-tiempo {
+  grid-area: tiempo;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.barra-fecha {
+  font-size: 0.85rem;
+  color: var(--dorado-claro);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.barra-hora {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.barra-hora small {
+  font-size: 0.5em;
+  font-weight: 700;
+  margin-left: 0.3em;
+}
+
+.barra-cifras {
+  grid-area: cifras;
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.75rem, 2vw, 2.5rem);
+}
+
+.cifra {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.cifra dt {
+  font-size: 0.8rem;
+  color: var(--dorado-claro);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cifra dd {
+  font-size: 1.55rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.barra-estado {
+  grid-area: estado;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.conexion,
+.estado-sonido {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.conexion svg,
+.estado-sonido svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
+.conexion-en-linea {
+  background: var(--verde-palido);
+  color: var(--verde-texto);
+}
+
+.conexion-reconectando {
+  background: var(--dorado-palido);
+  color: var(--ambar-texto);
+}
+
+.conexion-sin-conexion {
+  background: #fff;
+  color: var(--rojo-alerta);
+  box-shadow: 0 0 0 3px var(--rojo-alerta) inset;
+}
+
+.estado-sonido {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.estado-sonido.apagado {
+  background: var(--dorado);
+  color: var(--cafe);
+}
+
+.barra-botones {
+  grid-area: botones;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.boton-barra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: var(--tactil);
+  min-height: var(--tactil);
+  padding: 0.4rem 0.75rem;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.boton-barra:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.boton-barra:disabled {
+  opacity: 0.6;
+}
+
+.boton-barra svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  flex: none;
+}
+
+.boton-barra-alerta {
+  background: var(--dorado);
+  color: var(--cafe);
+  border-color: var(--dorado);
+}
+
+.boton-barra-alerta:hover {
+  background: var(--dorado-claro);
+}
+
+/* Debajo de 1600 px los botones quedan solo con ícono (el texto sigue para lectores). */
+@media (max-width: 1599px) {
+  .boton-barra {
+    padding: 0.4rem;
+  }
+
+  .boton-barra .boton-barra-texto,
+  .estado-sonido-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .estado-sonido {
+    padding: 0.3rem 0.55rem;
+  }
+
+  .barra-titulo {
+    display: none;
+  }
+}
+
+/* Tableta y portátil pequeño: dos filas. */
+@media (max-width: 1199px) {
+  .barra {
+    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas:
+      'marca tiempo estado botones'
+      'cifras cifras cifras cifras';
+    row-gap: 0.35rem;
+  }
+
+  .barra-estado {
+    justify-self: end;
+  }
+
+  .barra-cifras {
+    justify-content: space-around;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    padding-top: 0.35rem;
+  }
+
+  .cifra {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .cifra dd {
+    font-size: 1.3rem;
+  }
+}
+
+/* Celular. */
+@media (max-width: 699px) {
+  .barra {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      'marca tiempo botones'
+      'cifras cifras estado';
+    padding: 0.4rem 0.6rem;
+    column-gap: 0.5rem;
+  }
+
+  .barra-logo {
+    height: 38px;
+  }
+
+  .barra-fecha {
+    font-size: 0.72rem;
+  }
+
+  .barra-hora {
+    font-size: 1.25rem;
+  }
+
+  .barra-botones {
+    gap: 0.25rem;
+  }
+
+  .boton-barra {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .solo-amplio-medio {
+    display: none;
+  }
+
+  .estado-sonido {
+    display: none;
+  }
+
+  .conexion {
+    min-height: 32px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .barra-cifras {
+    justify-content: flex-start;
+    gap: 0.9rem;
+  }
+
+  .cifra {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .cifra dt {
+    font-size: 0.7rem;
+  }
+
+  .cifra dd {
+    font-size: 1.05rem;
+  }
+}
+
+/* ---------------- Bandas permanentes ---------------- */
+
+.banda {
+  position: relative;
+  z-index: 4;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 0.85rem 1rem 0.55rem;
+  border: 0;
+  font-weight: 700;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.banda svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: none;
+}
+
+.banda-silencio {
+  background: var(--cafe);
+  color: var(--dorado-palido);
+}
+
+.banda-accion {
+  background: var(--dorado);
+  color: var(--cafe);
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+}
+
+.banda-conexion {
+  background: var(--rojo-alerta);
+  color: #fff;
+}
+
+/* ---------------- Recordatorios de programados ---------------- */
+
+.recordatorios {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0 clamp(0.75rem, 1.5vw, 1.5rem);
+}
+
+.recordatorios:not(:empty) {
+  padding-top: 1rem;
+}
+
+.recordatorio {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.9rem;
+  background: var(--dorado-palido);
+  border: 2px solid var(--dorado);
+  border-radius: var(--radio);
+}
+
+.recordatorio-icono {
+  width: 1.8rem;
+  height: 1.8rem;
+  color: var(--ambar-texto);
+  flex: none;
+}
+
+.recordatorio-texto {
+  flex: 1 1 16rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.recordatorio-texto strong {
+  font-size: 1.08rem;
+}
+
+.recordatorio-detalle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  color: var(--ambar-texto);
+  font-weight: 600;
+}

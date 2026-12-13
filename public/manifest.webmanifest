@@ -1,0 +1,17 @@
+{
+  "name": "Deli Vallunas · Pedidos",
+  "short_name": "DV Pedidos",
+  "description": "Pantalla de pedidos del punto físico de Deli Vallunas.",
+  "lang": "es-CO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FBF5EA",
+  "theme_color": "#8E2430",
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

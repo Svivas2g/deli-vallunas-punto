@@ -26,3 +26,6 @@ dist-ssr
 # Capturas y resultados de pruebas locales
 capturas/
 .playwright-mcp/
+
+# Informes de QA, UX y UI (locales)
+revisiones/

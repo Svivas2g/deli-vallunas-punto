@@ -1,40 +1,51 @@
 /* ------------------------------------------------------------------
    Deli Vallunas, pantalla del punto: tokens y base.
-   Contraste (WCAG, calculado con la fórmula de luminancia relativa):
-   café #3B2416 / crema #FBF5EA 13,35 · café / papel #FFFDF8 14,25
-   café suave #6B4E3D / crema 6,96 · blanco / rojo #8E2430 8,59
-   dorado claro #F2C66B / rojo 5,34 · café / dorado #D9A23A 6,33
-   blanco / verde #2F6B3A 6,39 · blanco / ámbar #A35F00 5,01
-   blanco / rojo alerta #B3261E 6,54 · ámbar texto #7A4300 / #FBEBC8 6,77
+   Pensada para personas de unos 60 años: letra grande (nada por debajo de 18 px),
+   contraste 7:1 en el texto principal y un solo paso a la vista por pedido.
+
+   Contraste calculado con la fórmula de luminancia relativa (WCAG):
+     café #3B2416 sobre papel #FFFDF8 ........ 14,25
+     café sobre fondo secundario #F7EFE2 ...... 12,69
+     café suave #5E4334 sobre #F7EFE2 ......... 7,90
+     blanco sobre rojo #8E2430 ................ 8,59
+     café sobre dorado claro #F2C66B .......... 9,01
+     blanco sobre verde #1F5A2E ............... 8,20
+     blanco sobre ámbar #7A4300 ............... 7,98
+     blanco sobre rojo alerta #9B1B1B ......... 8,18
+     ámbar texto #6A3A00 sobre #FBEBC8 ........ 8,03
+     verde texto #154A24 sobre #E6F2E4 ........ 8,93
+     rojo texto #7A1E28 sobre #F6E3E0 ......... 8,31
    ------------------------------------------------------------------ */
 
 :root {
   --rojo: #8e2430;
   --rojo-hondo: #6e1a24;
-  --rojo-alerta: #b3261e;
+  --rojo-alerta: #9b1b1b;
+  --rojo-texto: #7a1e28;
   --rojo-palido: #f6e3e0;
   --dorado: #d9a23a;
-  --dorado-hondo: #c48c28;
   --dorado-claro: #f2c66b;
   --dorado-palido: #fbebc8;
   --crema: #fbf5ea;
   --riel: #f3e8d6;
   --papel: #fffdf8;
+  --secundario: #f7efe2;
   --cafe: #3b2416;
-  --cafe-suave: #6b4e3d;
-  --ambar-texto: #7a4300;
-  --ambar: #a35f00;
-  --verde: #2f6b3a;
-  --verde-texto: #1f5a2e;
+  --cafe-suave: #5e4334;
+  --ambar: #7a4300;
+  --ambar-texto: #6a3a00;
+  --verde: #1f5a2e;
+  --verde-texto: #154a24;
   --verde-palido: #e6f2e4;
   --borde: #e5d6bf;
-  --borde-fuerte: #d3bf9f;
+  --borde-fuerte: #b9a27e;
 
   --letra: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --pincel: 'Kaushan Script', 'Brush Script MT', cursive;
 
-  --radio: 12px;
-  --tactil: 48px;
+  --radio: 14px;
+  --tactil: 56px;
+  --paso: max(64px, 3.4rem);
   --sombra-papel: 0 1px 0 rgba(59, 36, 22, 0.07), 0 10px 24px -14px rgba(59, 36, 22, 0.45);
 
   color-scheme: light;
@@ -46,9 +57,9 @@
   box-sizing: border-box;
 }
 
-/* Tipografía fluida: 16 px en celular y tableta, ~17 px en portátil, ~20 px en TV 1080p. */
+/* 18 px en celular, tableta y portátil pequeño; ~19 px en 1366; ~22 px en TV 1080p. */
 html {
-  font-size: clamp(16px, 0.6vw + 8.6px, 24px);
+  font-size: clamp(18px, 0.45vw + 13px, 26px);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -102,8 +113,8 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--cafe);
-  outline-offset: 2px;
+  outline: 4px solid var(--cafe);
+  outline-offset: 3px;
 }
 
 .solo-lector {
@@ -134,26 +145,25 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
   min-height: var(--tactil);
-  padding: 0.55rem 1rem;
-  border-radius: 10px;
+  padding: 0.55rem 1.1rem;
+  border-radius: 12px;
   border: 2px solid transparent;
-  font-weight: 700;
-  font-size: 1rem;
+  font-weight: 800;
+  font-size: 1.05rem;
   line-height: 1.15;
   text-decoration: none;
   text-align: center;
   transition:
     background-color 0.15s ease,
-    transform 0.1s ease,
-    box-shadow 0.15s ease;
+    transform 0.1s ease;
   user-select: none;
 }
 
 .boton svg {
-  width: 1.2em;
-  height: 1.2em;
+  width: 1.25em;
+  height: 1.25em;
   flex: none;
 }
 
@@ -171,26 +181,19 @@ a {
   color: #fff;
 }
 
-.boton-primario:hover {
+.boton-primario:active {
   background: var(--rojo-hondo);
 }
 
 .boton-dorado {
-  background: var(--dorado);
+  background: var(--dorado-claro);
   color: var(--cafe);
-}
-
-.boton-dorado:hover {
-  background: var(--dorado-hondo);
+  border-color: var(--dorado);
 }
 
 .boton-verde {
   background: var(--verde);
   color: #fff;
-}
-
-.boton-verde:hover {
-  background: var(--verde-texto);
 }
 
 .boton-peligro {
@@ -199,86 +202,40 @@ a {
   border-color: var(--rojo-alerta);
 }
 
-.boton-peligro:hover {
-  background: var(--rojo-palido);
-}
-
 .boton-neutro {
   background: #fff;
   color: var(--cafe);
   border-color: var(--borde-fuerte);
 }
 
-.boton-neutro:hover {
-  background: var(--crema);
-}
-
 .boton-fantasma {
   background: transparent;
   color: var(--cafe-suave);
-}
-
-.boton-fantasma:hover {
-  background: rgba(59, 36, 22, 0.06);
+  border-color: var(--borde-fuerte);
 }
 
 .boton-whatsapp {
-  background: #1d6b3a;
+  background: var(--verde);
   color: #fff;
 }
 
-.boton-whatsapp:hover {
-  background: #155a2f;
+.boton-chico {
+  min-height: 48px;
+  padding: 0.4rem 0.8rem;
+  font-size: 1rem;
 }
 
 .boton-grande {
-  min-height: max(52px, 2.85rem);
-  font-size: 1.06rem;
-  padding-inline: 1.1rem;
+  min-height: 60px;
+  font-size: 1.15rem;
 }
 
-.boton-chico {
-  padding: 0.4rem 0.75rem;
-  font-size: 0.92rem;
-}
-
-.boton-enorme {
-  min-height: 64px;
-  padding: 0.85rem 2.2rem;
-  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+/* El siguiente paso de cada pedido: grande, abajo y a lo ancho. */
+.boton-paso {
+  width: 100%;
+  min-height: var(--paso);
+  font-size: max(22px, 1.3rem);
   border-radius: 14px;
-}
-
-.boton-icono {
-  display: inline-grid;
-  place-items: center;
-  width: var(--tactil);
-  height: var(--tactil);
-  flex: none;
-  border-radius: 10px;
-  border: 2px solid var(--borde-fuerte);
-  background: #fff;
-  color: var(--cafe);
-}
-
-.boton-icono:hover {
-  background: var(--crema);
-}
-
-.boton-icono svg {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-
-.boton-icono-chico {
-  width: 40px;
-  height: 40px;
-  border-width: 1.5px;
-}
-
-.boton-icono-chico svg {
-  width: 1.05rem;
-  height: 1.05rem;
 }
 
 /* ---------------- Campos ---------------- */
@@ -289,16 +246,17 @@ input[type='search'],
 input:not([type]),
 select {
   min-height: var(--tactil);
-  padding: 0.5rem 0.8rem;
+  padding: 0.5rem 0.85rem;
   border: 2px solid var(--borde-fuerte);
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff;
   width: 100%;
+  font-size: 1.1rem;
 }
 
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid var(--cafe);
+  outline: 4px solid var(--cafe);
   outline-offset: 1px;
   border-color: var(--cafe);
 }
@@ -309,21 +267,21 @@ input[aria-invalid='true'] {
 
 .campo-error {
   color: var(--rojo-alerta);
-  font-weight: 700;
-  font-size: 0.92rem;
+  font-weight: 800;
+  font-size: 1.05rem;
 }
 
 .nota {
   color: var(--cafe-suave);
-  font-size: 0.92rem;
+  font-size: 1rem;
 }
 
 .nota-error {
   color: var(--rojo-alerta);
-  font-weight: 700;
+  font-weight: 800;
 }
 
-/* ---------------- Arranque e ingreso ---------------- */
+/* ---------------- Carga inicial ---------------- */
 
 .arranque {
   min-height: 100dvh;
@@ -343,81 +301,81 @@ input[aria-invalid='true'] {
   }
 }
 
+/* ---------------- Ingreso ---------------- */
+
 .ingreso {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 1.5rem;
+  padding: 1.25rem;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(217, 162, 58, 0.22), transparent 60%),
     var(--crema);
 }
 
 .ingreso-caja {
-  width: min(460px, 100%);
+  width: min(520px, 100%);
   background: var(--papel);
-  border-radius: 20px;
-  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border-radius: 22px;
+  padding: clamp(1.4rem, 4vw, 2.6rem);
   box-shadow: var(--sombra-papel), 0 0 0 1px var(--borde);
   text-align: center;
-  border-top: 6px solid var(--rojo);
+  border-top: 8px solid var(--rojo);
 }
 
 .ingreso-logo {
-  width: min(280px, 80%);
-  margin: 0 auto 0.5rem;
+  width: min(300px, 80%);
+  margin: 0 auto 0.4rem;
 }
 
 .ingreso-titulo {
   font-family: var(--pincel);
   font-weight: 400;
   color: var(--rojo);
-  font-size: clamp(2rem, 6vw, 2.6rem);
+  font-size: clamp(2.2rem, 7vw, 3rem);
   line-height: 1.1;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.4rem;
 }
 
 .ingreso-formulario {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.75rem;
   text-align: left;
 }
 
 .ingreso-etiqueta {
-  font-weight: 700;
-  font-size: 1.05rem;
-}
-
-.ingreso-campo {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.ingreso-campo input {
-  min-height: 56px;
+  font-weight: 800;
   font-size: 1.3rem;
+}
+
+.ingreso-formulario input {
+  min-height: 68px;
+  font-size: 1.6rem;
   letter-spacing: 0.04em;
 }
 
-.ingreso-campo .boton-icono {
-  width: 56px;
-  height: 56px;
+.ingreso-ver {
+  align-self: flex-start;
+  min-height: 56px;
 }
 
 .ingreso-ayuda {
   color: var(--cafe-suave);
-  font-size: 0.92rem;
+  font-size: 1.05rem;
 }
 
 .ingreso-boton {
-  margin-top: 0.6rem;
+  margin-top: 0.4rem;
   width: 100%;
+  min-height: 76px;
+  font-size: 1.6rem;
+  border-radius: 16px;
 }
 
-/* ---------------- Activar sonido ---------------- */
+/* ---------------- Arranque: "Toca aquí para empezar" ---------------- */
 
-.activar-sonido {
+.arranque-capa {
   position: fixed;
   inset: 0;
   z-index: 90;
@@ -425,62 +383,74 @@ input[aria-invalid='true'] {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(0.75rem, 2vh, 1.4rem);
-  padding: 2rem 1.5rem;
-  border: 0;
+  gap: clamp(0.8rem, 2.4vh, 1.6rem);
+  padding: 2rem 1.25rem;
   background:
-    radial-gradient(ellipse at 50% 30%, rgba(217, 162, 58, 0.25), transparent 65%),
+    radial-gradient(ellipse at 50% 30%, rgba(217, 162, 58, 0.28), transparent 65%),
     var(--crema);
-  color: var(--cafe);
   text-align: center;
-  width: 100%;
+  cursor: pointer;
 }
 
-.activar-logo {
-  width: min(400px, 70vw);
+.arranque-logo {
+  width: min(420px, 72vw);
   filter: drop-shadow(0 18px 30px rgba(110, 26, 36, 0.25));
 }
 
-.activar-titulo {
+.arranque-titulo {
   font-family: var(--pincel);
   color: var(--rojo);
-  font-size: clamp(2.2rem, 6vw, 4.2rem);
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
   line-height: 1.05;
 }
 
-.activar-texto {
-  max-width: 40ch;
-  color: var(--cafe-suave);
-  font-size: clamp(1rem, 1.6vw, 1.25rem);
-}
-
-.activar-pendientes {
-  background: var(--dorado);
-  color: var(--cafe);
-  font-weight: 800;
-  padding: 0.5rem 1.1rem;
-  border-radius: 999px;
-  font-size: clamp(1rem, 1.8vw, 1.3rem);
-}
-
-.activar-boton {
-  pointer-events: none;
-  margin-top: 0.5rem;
+.arranque-boton {
+  min-height: 104px;
+  padding: 1rem 2.6rem;
+  font-size: clamp(1.7rem, 4vw, 2.6rem);
+  border-radius: 22px;
   box-shadow: 0 0 0 0 rgba(142, 36, 48, 0.5);
   animation: llamar 1.8s ease-out infinite;
 }
 
+.arranque-boton svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
 @keyframes llamar {
   70% {
-    box-shadow: 0 0 0 22px rgba(142, 36, 48, 0);
+    box-shadow: 0 0 0 24px rgba(142, 36, 48, 0);
   }
   100% {
     box-shadow: 0 0 0 0 rgba(142, 36, 48, 0);
   }
 }
 
+.arranque-pendientes {
+  background: var(--dorado-claro);
+  color: var(--cafe);
+  font-weight: 800;
+  padding: 0.55rem 1.3rem;
+  border-radius: 999px;
+  font-size: clamp(1.2rem, 2.4vw, 1.6rem);
+}
+
+.arranque-texto {
+  max-width: 34ch;
+  color: var(--cafe-suave);
+  font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+}
+
+@media (max-width: 520px) {
+  .arranque-boton {
+    width: 100%;
+    padding-inline: 1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .activar-boton,
+  .arranque-boton,
   .arranque img {
     animation: none;
   }

@@ -31,7 +31,20 @@ push a `main`. En el repositorio: Settings > Pages > Source = "GitHub Actions".
 
 1. Abrir la página en Chrome o Edge (TV, computador, tableta o celular).
 2. Escribir la clave del punto (una sola vez por equipo).
-3. Tocar la pantalla para activar el sonido (los navegadores lo exigen cada vez que
-   se abre la página).
-4. Opcional: instalarla como aplicación (menú del navegador > Instalar) y ponerla en
-   pantalla completa.
+3. Tocar "Toca aquí para empezar": prende el sonido y la pantalla completa. Los
+   navegadores exigen ese toque cada vez que se abre la página.
+4. Opcional: instalarla como aplicación (menú del navegador > Instalar).
+
+## Cómo está pensada
+
+La usan personas de unos 60 años, así que todo se resuelve con un toque y con texto:
+
+- Tres columnas: "Por atender", "Preparando" y "Listos y en camino" (en celular,
+  tres pestañas).
+- Cada pedido tiene un solo botón grande abajo con el siguiente paso ("Ya lo vi",
+  "Empezar a preparar", "Ya salió", "Ya está listo", "Ya se entregó"). Lo demás va en
+  "Más opciones".
+- Después de cada toque sale un aviso con "Deshacer" durante 8 segundos. Solo piden
+  confirmación "No se puede", cancelar y despachar un domicilio sin pagar.
+- La voz, el silencio, la pantalla completa, el historial, la venta del día y "Salir"
+  están dentro de "Ajustes".

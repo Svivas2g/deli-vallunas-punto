@@ -7,7 +7,7 @@
   overflow: hidden;
 }
 
-/* ---------------- Barra superior ---------------- */
+/* ---------------- Barra superior mínima ---------------- */
 
 .barra {
   position: relative;
@@ -15,10 +15,10 @@
   flex: none;
   display: grid;
   grid-template-columns: auto auto 1fr auto auto;
-  grid-template-areas: 'marca tiempo cifras estado botones';
+  grid-template-areas: 'logo tiempo hoy conexion ajustes';
   align-items: center;
-  gap: 0.5rem clamp(0.75rem, 1.4vw, 1.75rem);
-  padding: 0.45rem clamp(0.75rem, 1.5vw, 1.5rem);
+  gap: 0.6rem clamp(1rem, 2vw, 2.2rem);
+  padding: 0.5rem clamp(0.75rem, 1.6vw, 1.6rem);
   background: var(--rojo);
   color: #fff;
   border-bottom: 3px solid var(--dorado);
@@ -40,23 +40,10 @@
   outline-color: var(--dorado-claro);
 }
 
-.barra-marca {
-  grid-area: marca;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
 .barra-logo {
-  height: clamp(40px, 3.2rem, 72px);
+  grid-area: logo;
+  height: clamp(48px, 3.2rem, 80px);
   width: auto;
-}
-
-.barra-titulo {
-  font-family: var(--pincel);
-  font-size: 1.7rem;
-  line-height: 1;
-  color: var(--dorado-claro);
 }
 
 .barra-tiempo {
@@ -67,75 +54,52 @@
 }
 
 .barra-fecha {
-  font-size: 0.85rem;
-  color: var(--dorado-claro);
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .barra-hora {
-  font-size: 1.75rem;
+  font-size: 1.85rem;
   font-weight: 800;
-  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
 .barra-hora small {
-  font-size: 0.5em;
+  font-size: max(18px, 0.55em);
   font-weight: 700;
   margin-left: 0.3em;
 }
 
-.barra-cifras {
-  grid-area: cifras;
-  display: flex;
-  justify-content: center;
-  gap: clamp(0.75rem, 2vw, 2.5rem);
-}
-
-.cifra {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-
-.cifra dt {
-  font-size: 0.8rem;
-  color: var(--dorado-claro);
-  font-weight: 600;
+.barra-hoy {
+  grid-area: hoy;
+  font-size: 1.3rem;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-.cifra dd {
-  font-size: 1.55rem;
+.barra-hoy strong {
+  font-size: 1.25em;
   font-weight: 800;
-  white-space: nowrap;
 }
 
-.barra-estado {
-  grid-area: estado;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.conexion,
-.estado-sonido {
+.conexion {
+  grid-area: conexion;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  min-height: 40px;
-  padding: 0.3rem 0.75rem;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.35rem 1rem;
   border-radius: 999px;
-  font-weight: 700;
-  font-size: 0.9rem;
+  font-weight: 800;
+  font-size: 1.1rem;
   white-space: nowrap;
+  justify-self: end;
 }
 
-.conexion svg,
-.estado-sonido svg {
-  width: 1.15rem;
-  height: 1.15rem;
+.conexion svg {
+  width: 1.4rem;
+  height: 1.4rem;
   flex: none;
 }
 
@@ -149,186 +113,109 @@
   color: var(--ambar-texto);
 }
 
+/* Sin internet: ocupa toda una fila, en rojo y grande. */
 .conexion-sin-conexion {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: stretch;
+  justify-content: center;
+  white-space: normal;
+  text-align: center;
+  border-radius: 12px;
+  min-height: 64px;
+  font-size: 1.35rem;
   background: #fff;
   color: var(--rojo-alerta);
-  box-shadow: 0 0 0 3px var(--rojo-alerta) inset;
+  box-shadow: inset 0 0 0 4px var(--rojo-alerta);
+  animation: alerta-conexion 1.6s ease-in-out infinite;
 }
 
-.estado-sonido {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-
-.estado-sonido.apagado {
-  background: var(--dorado);
-  color: var(--cafe);
-}
-
-.barra-botones {
-  grid-area: botones;
-  display: flex;
-  gap: 0.4rem;
+@keyframes alerta-conexion {
+  50% {
+    background: var(--rojo-palido);
+  }
 }
 
 .boton-barra {
+  grid-area: ajustes;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  min-width: var(--tactil);
+  gap: 0.5rem;
   min-height: var(--tactil);
-  padding: 0.4rem 0.75rem;
-  border-radius: 10px;
-  border: 1.5px solid rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.08);
+  padding: 0.45rem 1.1rem;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.1);
   color: #fff;
-  font-weight: 700;
-  font-size: 0.92rem;
+  font-weight: 800;
+  font-size: 1.15rem;
   white-space: nowrap;
 }
 
-.boton-barra:hover {
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.boton-barra:disabled {
-  opacity: 0.6;
-}
-
 .boton-barra svg {
-  width: 1.3rem;
-  height: 1.3rem;
+  width: 1.4rem;
+  height: 1.4rem;
   flex: none;
 }
 
-.boton-barra-alerta {
-  background: var(--dorado);
-  color: var(--cafe);
-  border-color: var(--dorado);
-}
-
-.boton-barra-alerta:hover {
-  background: var(--dorado-claro);
-}
-
-/* Debajo de 1600 px los botones quedan solo con ícono (el texto sigue para lectores). */
-@media (max-width: 1599px) {
-  .boton-barra {
-    padding: 0.4rem;
-  }
-
-  .boton-barra .boton-barra-texto,
-  .estado-sonido-texto {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-
-  .estado-sonido {
-    padding: 0.3rem 0.55rem;
-  }
-
-  .barra-titulo {
-    display: none;
-  }
-}
-
-/* Tableta y portátil pequeño: dos filas. */
-@media (max-width: 1199px) {
-  .barra {
-    grid-template-columns: auto auto 1fr auto;
-    grid-template-areas:
-      'marca tiempo estado botones'
-      'cifras cifras cifras cifras';
-    row-gap: 0.35rem;
-  }
-
-  .barra-estado {
-    justify-self: end;
-  }
-
-  .barra-cifras {
-    justify-content: space-around;
-    border-top: 1px solid rgba(255, 255, 255, 0.18);
-    padding-top: 0.35rem;
-  }
-
-  .cifra {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-
-  .cifra dd {
-    font-size: 1.3rem;
-  }
-}
-
-/* Celular. */
-@media (max-width: 699px) {
+/* Tableta vertical y celular. */
+@media (max-width: 899px) {
   .barra {
     grid-template-columns: auto 1fr auto;
     grid-template-areas:
-      'marca tiempo botones'
-      'cifras cifras estado';
-    padding: 0.4rem 0.6rem;
-    column-gap: 0.5rem;
+      'logo tiempo ajustes'
+      'hoy hoy conexion';
+    row-gap: 0.4rem;
+  }
+
+  .conexion-sin-conexion {
+    grid-row: 3;
+  }
+
+  .barra-hoy {
+    font-size: 1.15rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .barra {
+    padding: 0.45rem 0.6rem;
+    column-gap: 0.6rem;
+  }
+
+  /* En celular el logo cede su lugar a la fecha completa. */
+  .barra {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'tiempo ajustes'
+      'hoy conexion';
   }
 
   .barra-logo {
-    height: 38px;
-  }
-
-  .barra-fecha {
-    font-size: 0.72rem;
+    display: none;
   }
 
   .barra-hora {
-    font-size: 1.25rem;
+    font-size: 1.5rem;
   }
 
-  .barra-botones {
-    gap: 0.25rem;
-  }
-
-  .boton-barra {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  .solo-amplio-medio {
-    display: none;
-  }
-
-  .estado-sonido {
-    display: none;
+  .barra-fecha {
+    white-space: normal;
   }
 
   .conexion {
-    min-height: 32px;
-    padding: 0.2rem 0.55rem;
-    font-size: 0.78rem;
+    font-size: 1rem;
+    padding: 0.3rem 0.75rem;
   }
 
-  .barra-cifras {
-    justify-content: flex-start;
-    gap: 0.9rem;
+  .conexion.conexion-sin-conexion {
+    font-size: 1.2rem;
+    padding: 0.5rem 0.75rem;
   }
 
-  .cifra {
-    flex-direction: column;
-    gap: 0;
-  }
-
-  .cifra dt {
-    font-size: 0.7rem;
-  }
-
-  .cifra dd {
+  .boton-barra {
+    padding: 0.4rem 0.75rem;
     font-size: 1.05rem;
   }
 }
@@ -342,19 +229,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.8rem 1rem;
   flex-wrap: wrap;
   width: 100%;
-  padding: 0.85rem 1rem 0.55rem;
-  border: 0;
-  font-weight: 700;
-  font-size: 1rem;
+  padding: 1rem 1rem 0.6rem;
+  font-weight: 800;
+  font-size: 1.15rem;
   text-align: center;
 }
 
 .banda svg {
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1.6rem;
+  height: 1.6rem;
   flex: none;
 }
 
@@ -363,64 +249,51 @@
   color: var(--dorado-palido);
 }
 
-.banda-accion {
-  background: var(--dorado);
-  color: var(--cafe);
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-}
-
-.banda-conexion {
-  background: var(--rojo-alerta);
-  color: #fff;
-}
-
 /* ---------------- Recordatorios de programados ---------------- */
 
 .recordatorios {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0 clamp(0.75rem, 1.5vw, 1.5rem);
+  gap: 0.6rem;
+  padding: 0 clamp(0.75rem, 1.6vw, 1.6rem);
 }
 
 .recordatorios:not(:empty) {
-  padding-top: 1rem;
+  padding-top: 1.1rem;
 }
 
 .recordatorio {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.8rem 1rem;
   flex-wrap: wrap;
-  padding: 0.6rem 0.9rem;
+  padding: 0.75rem 1rem;
   background: var(--dorado-palido);
-  border: 2px solid var(--dorado);
+  border: 3px solid var(--dorado);
   border-radius: var(--radio);
 }
 
 .recordatorio-icono {
-  width: 1.8rem;
-  height: 1.8rem;
+  width: 2.2rem;
+  height: 2.2rem;
   color: var(--ambar-texto);
   flex: none;
 }
 
 .recordatorio-texto {
-  flex: 1 1 16rem;
-  display: flex;
-  flex-direction: column;
+  flex: 1 1 18rem;
+  font-size: 1.15rem;
 }
 
-.recordatorio-texto strong {
-  font-size: 1.08rem;
-}
-
-.recordatorio-detalle {
+.recordatorio-botones {
   display: flex;
+  gap: 0.6rem;
   flex-wrap: wrap;
-  gap: 0.25rem 0.9rem;
-  color: var(--ambar-texto);
-  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conexion-sin-conexion {
+    animation: none;
+  }
 }

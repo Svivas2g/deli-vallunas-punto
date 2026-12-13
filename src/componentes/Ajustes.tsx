@@ -1,10 +1,28 @@
 import { useEffect, useState } from 'react'
-import { LogOut, Megaphone, RefreshCw } from 'lucide-react'
+import { History, LogOut, Maximize, Megaphone, Minimize, RefreshCw, Volume2, VolumeX } from 'lucide-react'
 import { anunciador, type OpcionVoz } from '../audio/voz'
 import type { Ajustes as TipoAjustes } from '../hooks/useAjustes'
 import type { EstadoConexion } from '../hooks/usePedidos'
-import { horaCorta } from '../lib/formato'
+import { horaCorta, pesos } from '../lib/formato'
 import { PanelLateral } from './PanelLateral'
+
+function usePantallaCompleta() {
+  const [activa, setActiva] = useState(() => !!document.fullscreenElement)
+  useEffect(() => {
+    const f = () => setActiva(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', f)
+    return () => document.removeEventListener('fullscreenchange', f)
+  }, [])
+  const alternar = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      /* el navegador no lo permitió */
+    }
+  }
+  return { activa, disponible: !!document.fullscreenEnabled, alternar }
+}
 
 function Opciones<T extends number>({
   etiqueta,
@@ -39,23 +57,34 @@ export function Ajustes({
   ajustes,
   cambiar,
   alProbarVoz,
+  probando,
+  alSilenciar,
+  alAbrirHistorial,
   alSalir,
   alRecargar,
   conexion,
   ultimaCarga,
   pantallaEncendida,
+  ventaHoy,
+  entregadosHoy,
 }: {
   abierto: boolean
   alCerrar: () => void
   ajustes: TipoAjustes
   cambiar: (c: Partial<TipoAjustes>) => void
   alProbarVoz: () => void
+  probando: boolean
+  alSilenciar: () => void
+  alAbrirHistorial: () => void
   alSalir: () => void
   alRecargar: () => void
   conexion: EstadoConexion
   ultimaCarga: number | null
   pantallaEncendida: boolean
+  ventaHoy: number
+  entregadosHoy: number
 }) {
+  const pantalla = usePantallaCompleta()
   const [voces, setVoces] = useState<OpcionVoz[]>(() => anunciador.listarVoces())
   useEffect(() => {
     const quitar = anunciador.alCambiarVoces(() => setVoces(anunciador.listarVoces()))
@@ -74,17 +103,42 @@ export function Ajustes({
   return (
     <PanelLateral abierto={abierto} titulo="Ajustes" alCerrar={alCerrar}>
       <section className="ajustes-grupo">
-        <h3>Voz</h3>
+        <p className="venta-hoy">
+          Venta de hoy: <strong>{pesos(ventaHoy)}</strong>
+        </p>
+        <p className="nota">Suma de los productos de los pedidos de hoy, sin contar cancelados ni domicilios. Entregados: {entregadosHoy}.</p>
+        <button className="boton boton-neutro boton-ajuste" onClick={alAbrirHistorial}>
+          <History aria-hidden />
+          Ver los entregados y cancelados de hoy
+        </button>
+      </section>
+
+      <section className="ajustes-grupo">
+        <button className="boton boton-neutro boton-ajuste" onClick={alProbarVoz} disabled={probando}>
+          <Megaphone aria-hidden />
+          {probando ? 'Sonando…' : 'Probar la voz'}
+        </button>
+        <button className={`boton boton-ajuste ${ajustes.silenciado ? 'boton-dorado' : 'boton-neutro'}`} onClick={alSilenciar}>
+          {ajustes.silenciado ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
+          {ajustes.silenciado ? 'Prender el sonido' : 'Apagar el sonido'}
+        </button>
+        {pantalla.disponible && (
+          <button className="boton boton-neutro boton-ajuste" onClick={pantalla.alternar}>
+            {pantalla.activa ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+            {pantalla.activa ? 'Salir de pantalla completa' : 'Pantalla completa'}
+          </button>
+        )}
+      </section>
+
+      <section className="ajustes-grupo">
+        <h3>La voz</h3>
         {!anunciador.disponible ? (
-          <p className="nota nota-error">Este navegador no tiene voz. Usa Chrome o Edge actualizados.</p>
+          <p className="nota nota-error">Este navegador no tiene voz. Usa Chrome o Edge.</p>
         ) : (
           <label className="ajuste">
             <span className="ajuste-etiqueta">Voz que anuncia los pedidos</span>
-            <select
-              value={ajustes.vozURI ?? ''}
-              onChange={(e) => cambiar({ vozURI: e.target.value || null })}
-            >
-              <option value="">Automática ({actual ? `${actual.name}, ${actual.lang}` : 'sin voces todavía'})</option>
+            <select value={ajustes.vozURI ?? ''} onChange={(e) => cambiar({ vozURI: e.target.value || null })}>
+              <option value="">La mejor en español ({actual ? actual.name : 'todavía no hay voces'})</option>
               {enEspanol.length > 0 && (
                 <optgroup label="En español">
                   {enEspanol.map((v) => (
@@ -105,71 +159,52 @@ export function Ajustes({
               )}
             </select>
             {voces.length > 0 && enEspanol.length === 0 && (
-              <span className="nota nota-error">
-                Este equipo no tiene voces en español. Instala una en la configuración de idioma del sistema.
-              </span>
+              <span className="nota nota-error">Este equipo no tiene voces en español. Hay que instalar una en la configuración del equipo.</span>
             )}
           </label>
         )}
         <Opciones
-          etiqueta="Velocidad de la voz"
+          etiqueta="Qué tan rápido habla"
           valor={ajustes.velocidadVoz}
-          opciones={[0.85, 1, 1.15]}
-          formato={(v) => (v < 1 ? 'Despacio' : v > 1 ? 'Rápido' : 'Normal')}
+          opciones={[0.8, 0.9, 1]}
+          formato={(v) => (v < 0.85 ? 'Más despacio' : v < 0.95 ? 'Normal' : 'Más rápido')}
           alCambiar={(v) => cambiar({ velocidadVoz: v })}
         />
-        <button className="boton boton-neutro" onClick={alProbarVoz}>
-          <Megaphone aria-hidden />
-          Probar voz
-        </button>
-      </section>
-
-      <section className="ajustes-grupo">
-        <h3>Avisos</h3>
         <Opciones
-          etiqueta="Repetir el anuncio de pedidos sin recibir cada"
+          etiqueta="Repetir el aviso de pedidos sin ver cada"
           valor={ajustes.repetirCadaSeg}
-          opciones={[15, 30, 45, 60, 90]}
-          formato={(v) => `${v} s`}
+          opciones={[15, 30, 60]}
+          formato={(v) => `${v} segundos`}
           alCambiar={(v) => cambiar({ repetirCadaSeg: v })}
         />
         <Opciones
-          etiqueta="Recordar los pedidos programados antes de su hora"
+          etiqueta="Recordar los pedidos programados"
           valor={ajustes.recordatorioMin}
-          opciones={[15, 30, 45, 60, 90]}
-          formato={(v) => `${v} min`}
+          opciones={[30, 45, 60]}
+          formato={(v) => `${v} minutos antes`}
           alCambiar={(v) => cambiar({ recordatorioMin: v })}
         />
       </section>
 
       <section className="ajustes-grupo">
         <h3>Este equipo</h3>
-        <dl className="ajustes-datos">
-          <div>
-            <dt>Conexión</dt>
-            <dd>{conexion === 'en-linea' ? 'En línea, en tiempo real' : conexion === 'reconectando' ? 'Reconectando' : 'Sin conexión'}</dd>
-          </div>
-          <div>
-            <dt>Última recarga</dt>
-            <dd>{ultimaCarga ? horaCorta(new Date(ultimaCarga)) : 'Todavía no'}</dd>
-          </div>
-          <div>
-            <dt>Pantalla siempre encendida</dt>
-            <dd>{pantallaEncendida ? 'Sí' : 'No disponible en este navegador'}</dd>
-          </div>
-        </dl>
-        <button className="boton boton-neutro" onClick={alRecargar}>
+        <ul className="ajustes-datos">
+          <li>{conexion === 'en-linea' ? 'Conectado: los pedidos llegan solos.' : conexion === 'reconectando' ? 'Conectando…' : 'Sin internet: los pedidos nuevos no van a llegar.'}</li>
+          <li>Última revisión de pedidos: {ultimaCarga ? horaCorta(new Date(ultimaCarga)) : 'todavía no'}.</li>
+          <li>{pantallaEncendida ? 'La pantalla se mantiene encendida.' : 'Este navegador no puede mantener la pantalla encendida: revisa que el equipo no se apague solo.'}</li>
+        </ul>
+        <button className="boton boton-neutro boton-ajuste" onClick={alRecargar}>
           <RefreshCw aria-hidden />
-          Recargar pedidos
+          Volver a cargar los pedidos
         </button>
       </section>
 
       <section className="ajustes-grupo ajustes-salir">
-        <button className="boton boton-peligro" onClick={alSalir}>
+        <button className="boton boton-peligro boton-ajuste" onClick={alSalir}>
           <LogOut aria-hidden />
           Salir de este equipo
         </button>
-        <p className="nota">Después de salir, hay que escribir la clave del punto otra vez.</p>
+        <p className="nota">Después de salir hay que escribir otra vez la clave del punto.</p>
       </section>
     </PanelLateral>
   )

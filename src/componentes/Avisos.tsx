@@ -1,70 +1,98 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
-import { AlarmClock, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { AlarmClock, AlertTriangle, CheckCircle2, Undo2 } from 'lucide-react'
+import { DESHACER_MS } from '../config'
 import type { Recordatorio } from '../hooks/useAnuncios'
-import { fechaProgramada, minutosEntre } from '../lib/formato'
+import { cuandoEs, duracionEnPalabras } from '../lib/formato'
 
-// Mensajes cortos abajo de la pantalla (errores, confirmaciones) y recordatorios
-// de pedidos programados arriba.
+// Después de cada toque aparece un aviso grande: "Listo: el pedido 7 pasó a
+// Preparando", con "Deshacer" durante 8 segundos. Así no hay que pedir
+// confirmación para todo. Los errores salen en el mismo lugar, en rojo.
 
-type TipoAviso = 'error' | 'ok' | 'info'
 interface Aviso {
   id: number
-  tipo: TipoAviso
+  tipo: 'hecho' | 'error'
   texto: string
+  deshacer?: () => void
 }
 
 interface ApiAvisos {
+  /** Cambio hecho, con opción de deshacer. */
+  hecho: (texto: string, deshacer?: () => void) => void
   error: (texto: string) => void
-  ok: (texto: string) => void
-  info: (texto: string) => void
 }
 
-const ContextoAvisos = createContext<ApiAvisos>({ error: () => {}, ok: () => {}, info: () => {} })
+const ContextoAvisos = createContext<ApiAvisos>({ hecho: () => {}, error: () => {} })
 export const useAvisos = () => useContext(ContextoAvisos)
 
 export function ProveedorAvisos({ children }: { children: ReactNode }) {
-  const [avisos, setAvisos] = useState<Aviso[]>([])
+  const [aviso, setAviso] = useState<Aviso | null>(null)
   const siguiente = useRef(1)
+  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const quitar = useCallback((id: number) => setAvisos((a) => a.filter((x) => x.id !== id)), [])
-  const poner = useCallback(
-    (tipo: TipoAviso, texto: string) => {
-      const id = siguiente.current++
-      setAvisos((a) => [...a.slice(-3), { id, tipo, texto }])
-      setTimeout(() => quitar(id), tipo === 'error' ? 10_000 : 5_000)
-    },
-    [quitar],
-  )
+  const cerrar = useCallback(() => {
+    if (temporizador.current) clearTimeout(temporizador.current)
+    setAviso(null)
+  }, [])
+
+  const mostrar = useCallback((nuevo: Omit<Aviso, 'id'>) => {
+    if (temporizador.current) clearTimeout(temporizador.current)
+    const id = siguiente.current++
+    setAviso({ ...nuevo, id })
+    temporizador.current = setTimeout(() => setAviso((a) => (a?.id === id ? null : a)), nuevo.tipo === 'error' ? 10_000 : DESHACER_MS)
+  }, [])
+
   const api = useRef<ApiAvisos>({
-    error: (t) => poner('error', t),
-    ok: (t) => poner('ok', t),
-    info: (t) => poner('info', t),
+    hecho: (texto, deshacer) => mostrar({ tipo: 'hecho', texto, deshacer }),
+    error: (texto) => mostrar({ tipo: 'error', texto }),
   }).current
+
+  useEffect(() => () => {
+    if (temporizador.current) clearTimeout(temporizador.current)
+  }, [])
 
   return (
     <ContextoAvisos.Provider value={api}>
       {children}
       <div className="avisos" aria-live="polite">
-        <AnimatePresence initial={false}>
-          {avisos.map((a) => (
+        <AnimatePresence mode="popLayout">
+          {aviso && (
             <motion.div
-              key={a.id}
-              layout
-              className={`aviso aviso-${a.tipo}`}
-              role={a.tipo === 'error' ? 'alert' : 'status'}
-              initial={{ opacity: 0, y: 24, scale: 0.96 }}
+              key={aviso.id}
+              className={`aviso aviso-${aviso.tipo}`}
+              role={aviso.tipo === 'error' ? 'alert' : 'status'}
+              initial={{ opacity: 0, y: -30, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
-              transition={{ type: 'spring', stiffness: 500, damping: 34 }}
+              exit={{ opacity: 0, y: -16, transition: { duration: 0.15 } }}
+              transition={{ type: 'spring', stiffness: 480, damping: 34 }}
             >
-              {a.tipo === 'error' ? <AlertTriangle aria-hidden /> : a.tipo === 'ok' ? <CheckCircle2 aria-hidden /> : <Info aria-hidden />}
-              <span>{a.texto}</span>
-              <button onClick={() => quitar(a.id)} aria-label="Cerrar mensaje">
-                <X aria-hidden />
-              </button>
+              {aviso.tipo === 'error' ? <AlertTriangle aria-hidden /> : <CheckCircle2 aria-hidden />}
+              <span className="aviso-texto">{aviso.texto}</span>
+              {aviso.deshacer ? (
+                <button
+                  className="aviso-boton aviso-deshacer"
+                  onClick={() => {
+                    aviso.deshacer?.()
+                    cerrar()
+                  }}
+                >
+                  <Undo2 aria-hidden />
+                  Deshacer
+                </button>
+              ) : (
+                <button className="aviso-boton" onClick={cerrar}>
+                  Cerrar
+                </button>
+              )}
+              <motion.span
+                className="aviso-tiempo"
+                aria-hidden
+                initial={{ scaleX: 1 }}
+                animate={{ scaleX: 0 }}
+                transition={{ duration: (aviso.tipo === 'error' ? 10_000 : DESHACER_MS) / 1000, ease: 'linear' }}
+              />
             </motion.div>
-          ))}
+          )}
         </AnimatePresence>
       </div>
     </ContextoAvisos.Provider>
@@ -86,6 +114,7 @@ export function Recordatorios({
         {lista.map(({ id, pedido }) => {
           const prog = pedido.programado_para!
           const falta = Math.round((new Date(prog).getTime() - Date.now()) / 60000)
+          const cual = pedido.consecutivo != null ? `El pedido ${pedido.consecutivo}` : 'Un pedido sin número'
           return (
             <motion.div
               key={id}
@@ -96,23 +125,20 @@ export function Recordatorios({
               exit={{ opacity: 0, y: -12 }}
             >
               <AlarmClock aria-hidden className="recordatorio-icono" />
-              <div className="recordatorio-texto">
+              <p className="recordatorio-texto">
                 <strong>
-                  Pedido {pedido.consecutivo != null ? `#${pedido.consecutivo}` : 'sin número'} programado:{' '}
-                  {fechaProgramada(prog)}
-                </strong>
-                <span className="recordatorio-detalle">
-                  <span>{pedido.cliente ?? 'Cliente sin nombre'}</span>
-                  <span>{pedido.tipo === 'Domicilio' ? 'Domicilio' : 'Recoge en el punto'}</span>
-                  <span>{falta > 0 ? `Faltan ${falta} min` : `Era hace ${minutosEntre(prog)} min`}</span>
-                </span>
+                  {cual}, de {pedido.cliente?.trim() || 'cliente sin nombre'}, es para {cuandoEs(prog).replace(/\.$/, '')}.
+                </strong>{' '}
+                {falta > 0 ? `Faltan ${duracionEnPalabras(falta)}.` : 'Ya es la hora.'}
+              </p>
+              <div className="recordatorio-botones">
+                <button className="boton boton-neutro" onClick={() => alVer(id)}>
+                  Ver el pedido
+                </button>
+                <button className="boton boton-dorado" onClick={() => alCerrar(id)}>
+                  Entendido
+                </button>
               </div>
-              <button className="boton boton-neutro boton-chico" onClick={() => alVer(id)}>
-                Ver pedido
-              </button>
-              <button className="boton boton-dorado boton-chico" onClick={() => alCerrar(id)}>
-                Entendido
-              </button>
             </motion.div>
           )
         })}

@@ -1,14 +1,14 @@
 import { motion } from 'motion/react'
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, Loader2, LogIn } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
-/** Pantalla de ingreso: solo la clave del punto (el usuario va fijo en la configuración). */
+/** Ingreso: un solo campo, la clave del punto (el usuario va fijo en la configuración). */
 export function Ingreso({
   alIngresar,
   alTocar,
 }: {
   alIngresar: (clave: string) => Promise<string | null>
-  /** El toque de "Entrar" sirve también para activar el sonido. */
+  /** El toque de "Entrar" sirve también para prender el sonido y la pantalla completa. */
   alTocar: () => void
 }) {
   const [clave, setClave] = useState('')
@@ -18,11 +18,11 @@ export function Ingreso({
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
-    alTocar()
     if (!clave.trim()) {
       setError('Escribe la clave del punto.')
       return
     }
+    alTocar()
     setEnviando(true)
     setError(null)
     const fallo = await alIngresar(clave.trim())
@@ -38,44 +38,40 @@ export function Ingreso({
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 260, damping: 26 }}
       >
-        <img src={`${import.meta.env.BASE_URL}logo_delivallunas.png`} alt="Deli Vallunas, Deliciosa Tradición" className="ingreso-logo" />
+        <img src={`${import.meta.env.BASE_URL}logo-transparente.png`} alt="Deli Vallunas, Deliciosa Tradición" className="ingreso-logo" />
         <h1 className="ingreso-titulo">Pedidos del punto</h1>
         <form onSubmit={enviar} className="ingreso-formulario" noValidate>
           <label htmlFor="clave" className="ingreso-etiqueta">
             Clave del punto
           </label>
-          <div className="ingreso-campo">
-            <input
-              id="clave"
-              name="clave"
-              type={ver ? 'text' : 'password'}
-              autoComplete="current-password"
-              value={clave}
-              onChange={(e) => setClave(e.target.value)}
-              aria-invalid={!!error}
-              aria-describedby={error ? 'clave-error' : 'clave-ayuda'}
-              autoFocus
-            />
-            <button
-              type="button"
-              className="boton-icono"
-              onClick={() => setVer((v) => !v)}
-              aria-label={ver ? 'Ocultar la clave' : 'Mostrar la clave'}
-            >
-              {ver ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-            </button>
-          </div>
+          <input
+            id="clave"
+            name="clave"
+            type={ver ? 'text' : 'password'}
+            autoComplete="current-password"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            value={clave}
+            onChange={(e) => setClave(e.target.value)}
+            aria-invalid={!!error}
+            aria-describedby={error ? 'clave-error' : 'clave-ayuda'}
+            autoFocus
+          />
+          <button type="button" className="boton boton-neutro ingreso-ver" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
+            {ver ? 'Ocultar clave' : 'Mostrar clave'}
+          </button>
           {error ? (
             <p id="clave-error" className="campo-error" role="alert">
               {error}
             </p>
           ) : (
             <p id="clave-ayuda" className="ingreso-ayuda">
-              Se pide una sola vez en este equipo.
+              Se escribe una sola vez en este equipo.
             </p>
           )}
-          <button className="boton boton-primario boton-grande ingreso-boton" type="submit" disabled={enviando}>
-            {enviando ? <Loader2 className="girando" aria-hidden /> : <LogIn aria-hidden />}
+          <button className="boton boton-primario ingreso-boton" type="submit" disabled={enviando}>
+            {enviando && <Loader2 className="girando" aria-hidden />}
             {enviando ? 'Entrando…' : 'Entrar'}
           </button>
         </form>

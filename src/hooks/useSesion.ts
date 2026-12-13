@@ -30,10 +30,10 @@ export function useSesion() {
       const { error } = await supabase.auth.signInWithPassword({ email: EMAIL_PUNTO, password: clave })
       if (!error) return null
       if (/invalid login credentials/i.test(error.message)) return 'Esa no es la clave del punto. Revísala e intenta otra vez.'
-      if (/fetch|network/i.test(error.message)) return 'No hay conexión a internet. Revisa el wifi del punto e intenta otra vez.'
-      return `No se pudo ingresar: ${error.message}`
+      if (/fetch|network/i.test(error.message)) return 'No hay internet. Revisa el wifi del punto e intenta otra vez.'
+      return 'No se pudo entrar. Espera un momento e intenta otra vez.'
     } catch {
-      return 'No hay conexión a internet. Revisa el wifi del punto e intenta otra vez.'
+      return 'No hay internet. Revisa el wifi del punto e intenta otra vez.'
     }
   }, [])
 

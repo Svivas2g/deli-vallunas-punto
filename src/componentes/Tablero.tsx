@@ -1,21 +1,20 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo } from 'react'
-import { ChefHat, CircleHelp, Inbox, PackageCheck, type LucideIcon } from 'lucide-react'
+import { ChefHat, Inbox, PackageCheck, type LucideIcon } from 'lucide-react'
 import { COLUMNAS, esSinRecibir, horaOrden, type IdColumna } from '../lib/estados'
 import type { Pedido } from '../tipos'
 import { TarjetaPedido, type AccionesPedido } from './TarjetaPedido'
 
 const ICONOS: Record<IdColumna, LucideIcon> = {
-  'por-confirmar': CircleHelp,
-  nuevos: Inbox,
-  preparacion: ChefHat,
+  'por-atender': Inbox,
+  preparando: ChefHat,
   listos: PackageCheck,
 }
 
 /** Contador que "salta" cuando cambia. */
 function Contador({ n, alerta }: { n: number; alerta?: boolean }) {
   return (
-    <span className={`contador ${alerta ? 'contador-alerta' : ''}`} aria-label={`${n} pedidos`}>
+    <span className={`contador ${alerta ? 'contador-alerta' : ''}`}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={n}
@@ -27,8 +26,16 @@ function Contador({ n, alerta }: { n: number; alerta?: boolean }) {
           {n}
         </motion.span>
       </AnimatePresence>
+      <span className="solo-lector">{n === 1 ? ' pedido' : ' pedidos'}</span>
     </span>
   )
+}
+
+/** Orden dentro de "Por atender": primero lo que nadie ha visto, luego por confirmar, luego por hora. */
+function prioridad(p: Pedido): number {
+  if (esSinRecibir(p)) return 0
+  if (p.estado === 'Por confirmar') return 1
+  return 2
 }
 
 export function Tablero({
@@ -50,37 +57,27 @@ export function Tablero({
       const col = COLUMNAS.find((c) => c.estados.includes(p.estado))
       if (col) grupos.get(col.id)!.push(p)
     }
-    for (const lista of grupos.values()) {
-      // Los sin recibir arriba; luego por hora (programada o de llegada).
-      lista.sort((a, b) => Number(esSinRecibir(b)) - Number(esSinRecibir(a)) || horaOrden(a) - horaOrden(b))
-    }
+    for (const lista of grupos.values()) lista.sort((a, b) => prioridad(a) - prioridad(b) || horaOrden(a) - horaOrden(b))
     return grupos
   }, [pedidos])
 
-  const irA = (id: IdColumna) => {
-    alCambiarPestana(id)
-    // En tableta las columnas se desplazan de lado: llevar la elegida a la vista.
-    requestAnimationFrame(() =>
-      document.getElementById(`columna-${id}`)?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }),
-    )
-  }
-
   return (
     <div className="tablero-zona">
-      <nav className="pestanas" aria-label="Columnas de pedidos">
+      <nav className="pestanas" aria-label="Pedidos por etapa">
         {COLUMNAS.map((c) => {
           const lista = porColumna.get(c.id)!
           const alerta = lista.some(esSinRecibir)
-          const Icono = ICONOS[c.id]
           return (
             <button
               key={c.id}
-              className={`pestana ${pestana === c.id ? 'activa' : ''} ${alerta ? 'pestana-alerta' : ''}`}
+              className={`pestana ${pestana === c.id ? 'activa' : ''}`}
               aria-current={pestana === c.id ? 'true' : undefined}
-              onClick={() => irA(c.id)}
+              onClick={() => {
+                alCambiarPestana(c.id)
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}
             >
-              <Icono aria-hidden />
-              <span className="pestana-texto">{c.tituloCorto}</span>
+              <span className="pestana-texto">{c.titulo}</span>
               <Contador n={lista.length} alerta={alerta} />
             </button>
           )
@@ -107,10 +104,7 @@ export function Tablero({
               </header>
               <div className="columna-cuerpo">
                 {!cargado ? (
-                  <div className="cargando-tarjetas" aria-label="Cargando pedidos">
-                    <span className="esqueleto" />
-                    <span className="esqueleto" />
-                  </div>
+                  <p className="columna-vacia">Cargando los pedidos…</p>
                 ) : (
                   <>
                     <AnimatePresence mode="popLayout">

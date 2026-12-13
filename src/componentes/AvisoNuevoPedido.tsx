@@ -1,8 +1,8 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect } from 'react'
-import { Bike, CalendarClock, Hand, PhoneCall, Store } from 'lucide-react'
+import { Bike, CalendarClock, Eye, PhoneCall, Store } from 'lucide-react'
 import { AVISO_GRANDE_MS } from '../config'
-import { fechaProgramada } from '../lib/formato'
+import { cuandoEs } from '../lib/formato'
 import { lineasDe } from '../lib/habla'
 import type { Pedido } from '../tipos'
 
@@ -35,7 +35,7 @@ function Contenido({ p, restantes, alRecibir }: { p: Pedido; restantes: number; 
   const reducido = useReducedMotion()
   const lineas = lineasDe(p)
   const porConfirmar = p.estado === 'Por confirmar'
-  const titulo = porConfirmar ? 'Pedido por confirmar' : p.programado_para ? 'Pedido programado' : 'Nuevo pedido'
+  const titulo = porConfirmar ? 'Llegó un pedido por confirmar' : 'Llegó un pedido nuevo'
   const resumen = lineas
     .slice(0, 4)
     .map((l) => (l.cantidad ? `${l.cantidad} × ${l.nombre}` : l.nombre))
@@ -60,26 +60,27 @@ function Contenido({ p, restantes, alRecibir }: { p: Pedido; restantes: number; 
         >
           {p.consecutivo != null ? (
             <>
-              <span className="aviso-numeral">#</span>
+              <span className="aviso-numeral">Pedido</span>
               {p.consecutivo}
             </>
           ) : (
-            'Sin número'
+            'Pedido sin número'
           )}
         </motion.p>
         <p className="aviso-cliente">{p.cliente?.trim() || 'Cliente sin nombre'}</p>
         <div className="aviso-insignias">
           <span className="aviso-insignia">
             {p.tipo === 'Domicilio' ? <Bike aria-hidden /> : <Store aria-hidden />}
-            {p.tipo === 'Domicilio' ? 'Domicilio' : 'Recoge en el punto'}
+            {p.tipo === 'Domicilio' ? 'A domicilio' : 'Recoge en el punto'}
           </span>
           {p.programado_para && (
             <span className="aviso-insignia">
               <CalendarClock aria-hidden />
-              {fechaProgramada(p.programado_para)}
+              Es para {cuandoEs(p.programado_para)}
             </span>
           )}
         </div>
+        {porConfirmar && <p className="aviso-alerta aviso-alerta-dorada">Hay que confirmar con el cliente</p>}
         {p.consecutivo == null && (
           <p className="aviso-alerta">
             <PhoneCall aria-hidden />
@@ -102,13 +103,13 @@ function Contenido({ p, restantes, alRecibir }: { p: Pedido; restantes: number; 
               alRecibir()
             }}
           >
-            <Hand aria-hidden />
-            Recibido
+            <Eye aria-hidden />
+            Ya lo vi
           </button>
         )}
         <p className="aviso-pie">
-          {restantes > 0 ? `Hay ${restantes} ${restantes === 1 ? 'pedido nuevo más' : 'pedidos nuevos más'}. ` : ''}
-          Toca en cualquier parte para ver el pedido.
+          {restantes > 0 ? `Después de este hay ${restantes} ${restantes === 1 ? 'pedido nuevo más' : 'pedidos nuevos más'}. ` : ''}
+          Toca en cualquier parte para cerrar este aviso.
         </p>
       </div>
     </motion.div>

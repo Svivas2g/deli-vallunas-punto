@@ -1,34 +1,38 @@
 import { motion } from 'motion/react'
-import { Volume2 } from 'lucide-react'
+import { Hand } from 'lucide-react'
 
 /**
- * Los navegadores no dejan sonar una página hasta que alguien la toca.
- * Esta capa aparece al abrir y se quita con el primer toque.
+ * Pantalla de arranque. Los navegadores no dejan sonar una página hasta que alguien
+ * la toca: este toque prende el sonido y pone la pantalla completa.
  */
 export function ActivarSonido({ pendientes, alActivar }: { pendientes: number; alActivar: () => void }) {
   return (
-    <motion.button
-      className="activar-sonido"
-      onClick={alActivar}
+    <motion.div
+      className="arranque-capa"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.25 } }}
-      autoFocus
+      onClick={alActivar}
     >
-      <img src={`${import.meta.env.BASE_URL}logo_delivallunas.png`} alt="" className="activar-logo" />
-      <span className="activar-titulo">Toca para activar el sonido</span>
-      <span className="activar-texto">
-        Así la pantalla puede anunciar los pedidos en voz alta. El navegador no deja sonar nada hasta que alguien toca.
-      </span>
+      <img src={`${import.meta.env.BASE_URL}logo-transparente.png`} alt="Deli Vallunas" className="arranque-logo" />
+      <p className="arranque-titulo">Pedidos del punto</p>
+      <button
+        className="boton boton-primario arranque-boton"
+        onClick={(e) => {
+          e.stopPropagation()
+          alActivar()
+        }}
+        autoFocus
+      >
+        <Hand aria-hidden />
+        Toca aquí para empezar
+      </button>
       {pendientes > 0 && (
-        <span className="activar-pendientes">
+        <p className="arranque-pendientes">
           {pendientes === 1 ? 'Hay 1 pedido esperando' : `Hay ${pendientes} pedidos esperando`}
-        </span>
+        </p>
       )}
-      <span className="boton boton-primario boton-enorme activar-boton">
-        <Volume2 aria-hidden />
-        Activar sonido
-      </span>
-    </motion.button>
+      <p className="arranque-texto">Con este toque se prende el sonido para oír los pedidos.</p>
+    </motion.div>
   )
 }

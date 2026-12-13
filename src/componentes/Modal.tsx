@@ -1,6 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { X } from 'lucide-react'
 
 // Ventana de confirmación propia (nunca alert/confirm del navegador).
 // Uso: const respuesta = await preguntar({ titulo, mensaje, opciones })
@@ -102,9 +101,6 @@ export function ProveedorModal({ children }: { children: ReactNode }) {
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
               onClick={(e) => e.stopPropagation()}
             >
-              <button className="modal-x" onClick={() => cerrar(null)} aria-label="Cerrar">
-                <X aria-hidden />
-              </button>
               <h2 id="modal-titulo" className="modal-titulo">
                 {abierta.pregunta.titulo}
               </h2>
@@ -114,14 +110,18 @@ export function ProveedorModal({ children }: { children: ReactNode }) {
                   <button
                     key={o.valor}
                     className={`boton boton-${o.tono ?? 'neutro'}`}
-                    autoFocus={i === 0}
+                    autoFocus={i === 0 && o.tono !== 'peligro'}
                     onClick={() => cerrar(o.valor)}
                   >
                     {o.icono}
                     {o.texto}
                   </button>
                 ))}
-                <button className="boton boton-fantasma" onClick={() => cerrar(null)}>
+                <button
+                  className="boton boton-neutro"
+                  autoFocus={abierta.pregunta.opciones[0]?.tono === 'peligro'}
+                  onClick={() => cerrar(null)}
+                >
                   {abierta.pregunta.textoCerrar ?? 'Volver'}
                 </button>
               </div>

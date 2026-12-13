@@ -155,3 +155,29 @@ export function normalizar(texto: string): string {
     .toLowerCase()
     .trim()
 }
+
+/** 12 -> "12 minutos", 65 -> "1 hora y 5 minutos", 3000 -> "2 días". */
+export function duracionEnPalabras(minutos: number): string {
+  const m = Math.max(0, Math.round(minutos))
+  if (m < 60) return m === 1 ? '1 minuto' : `${m} minutos`
+  const h = Math.floor(m / 60)
+  const resto = m % 60
+  if (h < 24) {
+    const horas = h === 1 ? '1 hora' : `${h} horas`
+    return resto ? `${horas} y ${resto === 1 ? '1 minuto' : `${resto} minutos`}` : horas
+  }
+  const d = Math.floor(h / 24)
+  return d === 1 ? '1 día' : `${d} días`
+}
+
+/** "hoy, 6:13 p. m." / "mañana, 10:00 a. m." / "el sábado 19 de Diciembre, 10:00 a. m." */
+export function cuandoEs(iso: string, ahora: Date = new Date()): string {
+  const p = partesBogota(iso)
+  const dia = fechaIsoBogota(iso)
+  const hoy = hoyBogota(ahora)
+  const hora = horaCorta(iso)
+  if (dia === hoy) return `hoy, ${hora}`
+  if (dia === sumarDias(hoy, 1)) return `mañana, ${hora}`
+  if (dia === sumarDias(hoy, -1)) return `ayer, ${hora}`
+  return `el ${DIAS[p.diaSemana]} ${p.dia} de ${MESES[p.mes - 1]}, ${hora}`
+}

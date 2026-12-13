@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
-import { hoyBogota, normalizar, pesos } from '../lib/formato'
+import { hoyBogota, normalizar } from '../lib/formato'
 import type { Pedido } from '../tipos'
 import { PanelLateral } from './PanelLateral'
 import { TarjetaPedido, type AccionesPedido } from './TarjetaPedido'
@@ -42,30 +42,20 @@ export function Historial({
   }, [delDia, busqueda])
 
   const entregados = delDia.filter((p) => p.estado === 'Entregado')
-  const ventaEntregada = entregados.reduce((s, p) => s + (p.subtotal ?? 0), 0)
 
   return (
-    <PanelLateral abierto={abierto} titulo="Historial de hoy" alCerrar={alCerrar}>
-      <div className="historial-resumen">
-        <span>
-          <strong>{entregados.length}</strong> entregados
-        </span>
-        <span>
-          <strong>{delDia.length - entregados.length}</strong> cancelados
-        </span>
-        <span>
-          <strong>{pesos(ventaEntregada)}</strong> entregado
-        </span>
-      </div>
+    <PanelLateral abierto={abierto} titulo="Entregados y cancelados de hoy" alCerrar={alCerrar}>
+      <p className="historial-resumen">
+        Hoy van <strong>{entregados.length}</strong> {entregados.length === 1 ? 'entregado' : 'entregados'} y{' '}
+        <strong>{delDia.length - entregados.length}</strong>{' '}
+        {delDia.length - entregados.length === 1 ? 'cancelado' : 'cancelados'}.
+      </p>
       <label className="buscador">
-        <Search aria-hidden />
-        <span className="solo-lector">Buscar en el historial</span>
-        <input
-          type="search"
-          placeholder="Nombre, teléfono o número"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-        />
+        <span className="buscador-etiqueta">Buscar por nombre, teléfono o número de pedido</span>
+        <span className="buscador-campo">
+          <Search aria-hidden />
+          <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        </span>
       </label>
       <div className="historial-lista">
         <AnimatePresence mode="popLayout">

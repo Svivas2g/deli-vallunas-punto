@@ -31,7 +31,7 @@ class Anunciador {
   private voces: SpeechSynthesisVoice[] = []
 
   vozElegida: string | null = null
-  velocidad = 1
+  velocidad = 0.9
   silenciado = false
   desbloqueado = false
 
@@ -115,7 +115,7 @@ class Anunciador {
   }
 
   /** Prueba de voz desde la barra o los ajustes (suena aunque esté silenciado). */
-  async probar(texto = 'Hola, así sonarán los pedidos de Deli Vallunas. ¡Nuevo pedido! Número 7. Domicilio para Laura: sesenta empanadas y diez papas rellenas.') {
+  async probar(texto = 'Así suena la voz. Llegó un pedido nuevo. Pedido número siete. Para Laura, a domicilio. Sesenta empanadas y diez papas rellenas.') {
     const antes = this.silenciado
     this.silenciado = false
     this.desbloqueado = true

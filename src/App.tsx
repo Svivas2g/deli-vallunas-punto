@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { useCallback, useMemo, useState } from 'react'
-import { BadgeDollarSign, Ban, Truck, VolumeX, WifiOff } from 'lucide-react'
+import { BadgeDollarSign, Ban, Truck, VolumeX } from 'lucide-react'
 import { desbloquearAudio } from './audio/campana'
 import { anunciador } from './audio/voz'
 import { ActivarSonido } from './componentes/ActivarSonido'
@@ -19,12 +19,24 @@ import { usePedidos } from './hooks/usePedidos'
 import { useSesion } from './hooks/useSesion'
 import { useTituloParpadeante } from './hooks/useTitulo'
 import { useWakeLock } from './hooks/useWakeLock'
-import { COLUMNAS, ESTADOS, esSinRecibir, nombreEstadoMenu, type IdColumna } from './lib/estados'
+import { COLUMNAS, esSinRecibir, nombreEstado, nombrePedido, textoCambio, type IdColumna } from './lib/estados'
 import { hoyBogota, pesos } from './lib/formato'
-import type { Estado, Pedido } from './tipos'
+import type { CambioPedido, Estado, Pedido } from './tipos'
 
-const etiquetaPedido = (p: Pedido) =>
-  `${p.consecutivo != null ? `#${p.consecutivo}` : 'sin número'} de ${p.cliente?.trim() || 'cliente sin nombre'}`
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+const tituloPedido = (p: Pedido) =>
+  `${mayuscula(nombrePedido(p))}${p.consecutivo != null && p.cliente?.trim() ? `, de ${p.cliente.trim()}` : ''}`
+
+/** Pantalla completa dentro de un toque (si el navegador la permite). */
+function pedirPantallaCompleta() {
+  try {
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {})
+    }
+  } catch {
+    /* no disponible (iPhone) */
+  }
+}
 
 function Pantalla({
   desbloqueado,
@@ -42,7 +54,7 @@ function Pantalla({
   const anuncios = useAnuncios(pedidos, cargado, desbloqueado, ajustes)
   const pantallaEncendida = useWakeLock(true)
   const [panel, setPanel] = useState<null | 'historial' | 'ajustes'>(null)
-  const [pestana, setPestana] = useState<IdColumna>('nuevos')
+  const [pestana, setPestana] = useState<IdColumna>('por-atender')
   const [probando, setProbando] = useState(false)
 
   const sinRecibir = useMemo(() => pedidos.filter(esSinRecibir), [pedidos])
@@ -54,79 +66,112 @@ function Pantalla({
     return {
       pedidosHoy: deHoy.length,
       ventaHoy: deHoy.reduce((s, p) => s + (p.subtotal ?? 0), 0),
-      pendientes: pedidos.filter((p) => p.estado !== 'Entregado' && p.estado !== 'Cancelado').length,
+      entregadosHoy: deHoy.filter((p) => p.estado === 'Entregado').length,
     }
   }, [pedidos])
 
   // ---- Acciones de las tarjetas ----
   const acciones = useMemo<AccionesPedido>(() => {
+    /** Guarda el cambio y muestra "Listo: …" con Deshacer (devuelve exactamente lo que cambió). */
+    const cambiarConDeshacer = async (p: Pedido, cambios: CambioPedido, texto: string) => {
+      const previo: CambioPedido = {}
+      for (const clave of Object.keys(cambios) as (keyof CambioPedido)[]) {
+        ;(previo as Record<string, unknown>)[clave] = p[clave]
+      }
+      // Un cambio de estado también marca "visto": deshacerlo lo devuelve a como estaba.
+      if (cambios.estado && !p.recibido_en) previo.recibido_en = null
+      const ok = await actualizar(p.id, cambios)
+      if (!ok) return
+      avisos.hecho(`Listo: ${texto}.`, async () => {
+        const deshecho = await actualizar(p.id, previo)
+        if (deshecho) avisos.hecho(`Se deshizo. ${mayuscula(nombrePedido(p))} quedó como estaba.`)
+      })
+    }
+
     const mover = async (p: Pedido, estado: Estado) => {
+      // Regla del negocio: un domicilio no sale sin pago.
       if (estado === 'Despachado' && p.tipo === 'Domicilio' && p.estado_pago === 'Pendiente') {
         const r = await preguntar({
           titulo: 'Este domicilio no está pagado',
           mensaje: (
             <p>
-              El pedido {etiquetaPedido(p)} sale por <strong>{pesos(p.total)}</strong>
-              {p.valor_domicilio == null ? ' (sin el domicilio, que sigue por cotizar)' : ''}. ¿Marcar como pagado y
-              despachar?
+              {tituloPedido(p)}. Total: <strong>{pesos(p.total)}</strong>
+              {p.valor_domicilio == null ? ' (falta sumar el domicilio)' : ''}.
             </p>
           ),
           opciones: [
-            { valor: 'pagado', texto: 'Marcar pagado y despachar', tono: 'primario', icono: <BadgeDollarSign aria-hidden /> },
-            { valor: 'igual', texto: 'Despachar igual', tono: 'neutro', icono: <Truck aria-hidden /> },
+            { valor: 'pagado', texto: 'Ya pagó: sale', tono: 'primario', icono: <BadgeDollarSign aria-hidden /> },
+            { valor: 'igual', texto: 'Sale sin pagar', tono: 'neutro', icono: <Truck aria-hidden /> },
           ],
-          textoCerrar: 'Cancelar',
+          textoCerrar: 'No sale todavía',
         })
-        if (r === 'pagado') await actualizar(p.id, { estado, estado_pago: 'Pagado' })
-        else if (r === 'igual') await actualizar(p.id, { estado })
+        if (r === 'pagado') await cambiarConDeshacer(p, { estado, estado_pago: 'Pagado' }, `${textoCambio(p, estado)} y quedó pagado`)
+        else if (r === 'igual') await cambiarConDeshacer(p, { estado }, `${textoCambio(p, estado)} (sin pagar)`)
         return
       }
-      await actualizar(p.id, { estado })
+      await cambiarConDeshacer(p, { estado }, textoCambio(p, estado))
     }
 
-    const cancelar = async (p: Pedido, verbo: 'Rechazar' | 'Cancelar') => {
+    const cancelar = async (p: Pedido, porConfirmar: boolean) => {
       const r = await preguntar({
-        titulo: `¿${verbo} el pedido ${etiquetaPedido(p)}?`,
-        mensaje: <p>El bot le avisará al cliente por WhatsApp que su pedido no sigue.</p>,
-        opciones: [{ valor: 'si', texto: `Sí, ${verbo.toLowerCase()} pedido`, tono: 'peligro', icono: <Ban aria-hidden /> }],
-        textoCerrar: 'No, dejarlo',
+        titulo: porConfirmar ? '¿Seguro que no se puede hacer?' : '¿Cancelar este pedido?',
+        mensaje: <p>{tituloPedido(p)}. Al cliente le llega un aviso por WhatsApp.</p>,
+        opciones: [
+          {
+            valor: 'si',
+            texto: porConfirmar ? 'Sí, no se puede' : 'Sí, cancelarlo',
+            tono: 'peligro',
+            icono: <Ban aria-hidden />,
+          },
+        ],
+        textoCerrar: 'No, volver',
       })
-      if (r === 'si') {
-        const ok = await actualizar(p.id, { estado: 'Cancelado' })
-        if (ok) avisos.ok(`Pedido ${etiquetaPedido(p)} ${verbo === 'Rechazar' ? 'rechazado' : 'cancelado'}.`)
-      }
+      if (r === 'si') await cambiarConDeshacer(p, { estado: 'Cancelado' }, textoCambio(p, 'Cancelado'))
     }
 
     return {
       recibir: (p) => {
-        if (!p.recibido_en) actualizar(p.id, { recibido_en: new Date().toISOString() })
+        if (!p.recibido_en) cambiarConDeshacer(p, { recibido_en: new Date().toISOString() }, `${nombrePedido(p)} quedó como visto`)
       },
       mover,
-      rechazar: (p) => cancelar(p, 'Rechazar'),
+      noSePuede: (p) => cancelar(p, true),
       masOpciones: async (p) => {
-        const opciones: OpcionModal[] = ESTADOS.filter((e) => e !== p.estado && e !== 'Cancelado').map((e) => ({
-          valor: e,
-          texto: `Pasar a ${nombreEstadoMenu(e, p.tipo)}`,
-          tono: 'neutro',
-        }))
-        if (p.estado !== 'Cancelado') opciones.push({ valor: 'Cancelado', texto: 'Cancelar pedido', tono: 'peligro' })
+        const destinos: { estado: Estado; texto: string }[] = [
+          { estado: p.por_confirmar ? 'Confirmado' : 'Nuevo', texto: 'Pasarlo a Por atender' },
+          { estado: 'En preparacion', texto: 'Pasarlo a Preparando' },
+          { estado: 'Despachado', texto: 'Pasarlo a Listos y en camino' },
+          { estado: 'Entregado', texto: 'Marcarlo como entregado' },
+        ]
+        const columnaActual = COLUMNAS.find((c) => c.estados.includes(p.estado))?.id
+        const opciones: OpcionModal[] = destinos
+          .filter((d) => d.estado !== p.estado && (columnaActual == null || !COLUMNAS.find((c) => c.id === columnaActual)!.estados.includes(d.estado)))
+          .map((d) => ({ valor: d.estado, texto: d.texto, tono: 'neutro' }))
+        if (p.estado !== 'Cancelado') opciones.push({ valor: 'Cancelado', texto: 'Cancelar el pedido', tono: 'peligro' })
         const r = await preguntar({
-          titulo: `Pedido ${etiquetaPedido(p)}`,
-          mensaje: <p>Está en «{nombreEstadoMenu(p.estado, p.tipo)}». Elige a qué estado corregirlo.</p>,
+          titulo: tituloPedido(p),
+          mensaje: <p>Ahora está en: {nombreEstado(p)}. ¿Qué quieres hacer?</p>,
           opciones,
         })
         if (!r) return
-        if (r === 'Cancelado') return cancelar(p, 'Cancelar')
+        if (r === 'Cancelado') return cancelar(p, false)
         await mover(p, r as Estado)
       },
-      guardarDomicilio: (p, valor) => actualizar(p.id, { valor_domicilio: valor, estado_domicilio: 'Confirmado' }),
+      guardarDomicilio: async (p, valor) => {
+        const previo: CambioPedido = { valor_domicilio: p.valor_domicilio, estado_domicilio: p.estado_domicilio }
+        const ok = await actualizar(p.id, { valor_domicilio: valor, estado_domicilio: 'Confirmado' })
+        if (ok)
+          avisos.hecho(`Listo: el domicilio ${nombrePedido(p).replace(/^el /, "del ")} quedó en ${pesos(valor)}.`, () => {
+            actualizar(p.id, previo)
+          })
+        return ok
+      },
       cambiarPago: (p, pago) => {
-        actualizar(p.id, { estado_pago: pago })
+        cambiarConDeshacer(p, { estado_pago: pago }, `${nombrePedido(p)} quedó ${pago === 'Pagado' ? 'pagado' : 'sin pagar'}`)
       },
     }
   }, [actualizar, preguntar, avisos])
 
-  // ---- Barra ----
+  // ---- Ajustes ----
   const probarVoz = useCallback(async () => {
     desbloquearAudio()
     if (!desbloqueado) desbloquear()
@@ -141,18 +186,21 @@ function Pantalla({
     cambiar({ silenciado: !ajustes.silenciado })
   }, [ajustes.silenciado, cambiar, desbloqueado, desbloquear])
 
-  const verPedido = useCallback((id: number) => {
-    const p = pedidos.find((x) => x.id === id)
-    if (!p) return
-    const col = COLUMNAS.find((c) => c.estados.includes(p.estado))
-    if (col) setPestana(col.id)
-    requestAnimationFrame(() => {
-      const el = document.getElementById(`pedido-${id}`)
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
-      el?.classList.add('tarjeta-resaltada')
-      setTimeout(() => el?.classList.remove('tarjeta-resaltada'), 2200)
-    })
-  }, [pedidos])
+  const verPedido = useCallback(
+    (id: number) => {
+      const p = pedidos.find((x) => x.id === id)
+      if (!p) return
+      const col = COLUMNAS.find((c) => c.estados.includes(p.estado))
+      if (col) setPestana(col.id)
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`pedido-${id}`)
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        el?.classList.add('tarjeta-resaltada')
+        setTimeout(() => el?.classList.remove('tarjeta-resaltada'), 2200)
+      })
+    },
+    [pedidos],
+  )
 
   const pedirSalida = useCallback(async () => {
     const r = await preguntar({
@@ -163,78 +211,70 @@ function Pantalla({
     })
     if (r === 'salir') {
       anunciador.detener()
+      setPanel(null)
       await salir()
     }
   }, [preguntar, salir])
 
-  // El aviso grande muestra la versión viva del pedido (por si ya lo recibieron).
+  // El aviso grande muestra la versión viva del pedido (por si ya lo vieron).
   const avisoActual = anuncios.avisos[0]
   const avisoVivo = avisoActual ? (pedidos.find((p) => p.id === avisoActual.id) ?? avisoActual) : undefined
 
   return (
     <div className="pantalla">
-      <BarraSuperior
-        {...cifras}
-        conexion={conexion}
-        silenciado={ajustes.silenciado}
-        alProbarVoz={probarVoz}
-        alSilenciar={alternarSilencio}
-        alAbrirHistorial={() => setPanel('historial')}
-        alAbrirAjustes={() => setPanel('ajustes')}
-        probando={probando}
-      />
+      <BarraSuperior pedidosHoy={cifras.pedidosHoy} conexion={conexion} alAbrirAjustes={() => setPanel('ajustes')} />
 
       {ajustes.silenciado && (
-        <button className="banda banda-silencio" onClick={alternarSilencio}>
+        <div className="banda banda-silencio" role="status">
           <VolumeX aria-hidden />
-          <span>Sonido apagado: los pedidos nuevos no se anuncian en voz alta.</span>
-          <span className="banda-accion">Activar sonido</span>
-        </button>
-      )}
-      {conexion === 'sin-conexion' && (
-        <div className="banda banda-conexion" role="alert">
-          <WifiOff aria-hidden />
-          <span>
-            Sin conexión. Los pedidos nuevos no están llegando; la pantalla reintenta sola.
-            {errorCarga ? ` (${errorCarga})` : ''}
-          </span>
+          <span>El sonido está apagado: los pedidos nuevos no se van a oír.</span>
+          <button className="boton boton-dorado" onClick={alternarSilencio}>
+            Prender el sonido
+          </button>
         </div>
       )}
 
-      <Recordatorios lista={anuncios.recordatorios} alCerrar={anuncios.descartarRecordatorio} alVer={(id) => {
-        anuncios.descartarRecordatorio(id)
-        verPedido(id)
-      }} />
+      <Recordatorios
+        lista={anuncios.recordatorios}
+        alCerrar={anuncios.descartarRecordatorio}
+        alVer={(id) => {
+          anuncios.descartarRecordatorio(id)
+          verPedido(id)
+        }}
+      />
 
       {cargado || !errorCarga ? (
         <Tablero pedidos={pedidos} acciones={acciones} pestana={pestana} alCambiarPestana={setPestana} cargado={cargado} />
       ) : (
         <div className="error-carga" role="alert">
-          <WifiOff aria-hidden />
-          <h2>No se pudieron cargar los pedidos</h2>
-          <p>{errorCarga}</p>
-          <p>Revisa el internet del punto. La pantalla vuelve a intentar sola cada minuto.</p>
-          <button className="boton boton-primario boton-grande" onClick={recargar}>
-            Intentar de nuevo
+          <h2>No se pudieron traer los pedidos</h2>
+          <p>Revisa que el internet del punto esté funcionando. La pantalla lo vuelve a intentar sola cada minuto.</p>
+          <button className="boton boton-primario boton-paso" onClick={recargar}>
+            Intentar otra vez
           </button>
         </div>
       )}
 
-      <Historial abierto={panel === 'historial'} alCerrar={() => setPanel(null)} pedidos={pedidos} acciones={acciones} />
+      <Historial abierto={panel === 'historial'} alCerrar={() => setPanel('ajustes')} pedidos={pedidos} acciones={acciones} />
       <Ajustes
         abierto={panel === 'ajustes'}
         alCerrar={() => setPanel(null)}
         ajustes={ajustes}
         cambiar={cambiar}
         alProbarVoz={probarVoz}
+        probando={probando}
+        alSilenciar={alternarSilencio}
+        alAbrirHistorial={() => setPanel('historial')}
         alSalir={pedirSalida}
         alRecargar={() => {
           recargar()
-          avisos.info('Recargando pedidos…')
+          avisos.hecho('Listo: se volvieron a cargar los pedidos.')
         }}
         conexion={conexion}
         ultimaCarga={ultimaCarga}
         pantallaEncendida={pantallaEncendida}
+        ventaHoy={cifras.ventaHoy}
+        entregadosHoy={cifras.entregadosHoy}
       />
 
       <AvisoNuevoPedido
@@ -259,6 +299,7 @@ export default function App() {
   const [desbloqueado, setDesbloqueado] = useState(false)
 
   const desbloquear = useCallback(() => {
+    pedirPantallaCompleta()
     desbloquearAudio()
     anunciador.desbloquear()
     setDesbloqueado(true)
@@ -270,7 +311,7 @@ export default function App() {
         <ProveedorModal>
           {!revisada ? (
             <div className="arranque" aria-label="Cargando">
-              <img src={`${import.meta.env.BASE_URL}logo_delivallunas.png`} alt="Deli Vallunas" />
+              <img src={`${import.meta.env.BASE_URL}logo-transparente.png`} alt="Deli Vallunas" />
             </div>
           ) : sesion ? (
             <Pantalla desbloqueado={desbloqueado} desbloquear={desbloquear} salir={salir} />

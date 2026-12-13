@@ -156,58 +156,50 @@ export function diaHablado(iso: string, ahora: Date = new Date()): string {
   return `el ${DIAS[p.diaSemana]} ${p.dia} de ${MESES[p.mes - 1].toLowerCase()}`
 }
 
-function quien(p: Pedido): string {
+function paraQuien(p: Pedido): string {
   const nombre = (p.cliente ?? '').trim()
-  if (p.tipo === 'Domicilio') return nombre ? `Domicilio para ${nombre}` : 'Domicilio'
-  return nombre ? `Recoge en el punto ${nombre}` : 'Recoge en el punto'
+  if (p.tipo === 'Domicilio') return nombre ? `Para ${nombre}, a domicilio.` : 'Es a domicilio.'
+  return nombre ? `Para ${nombre}, recoge en el punto.` : 'Recoge en el punto.'
 }
 
 function numeroHablado(p: Pedido): string {
-  return p.consecutivo != null ? `número ${p.consecutivo}` : 'sin número'
+  return p.consecutivo != null ? `Pedido número ${numeroALetras(p.consecutivo)}.` : 'Pedido sin número.'
+}
+
+function frasesProductos(p: Pedido): string[] {
+  const productos = productosHablados(p)
+  return productos ? [`${capital(productos)}.`] : []
 }
 
 /**
- * Anuncio de un pedido que acaba de llegar. Devuelve frases cortas: cada una se dice
- * por separado (Chrome corta las frases muy largas).
+ * Anuncio de un pedido que acaba de llegar, en frases cortas que se dicen una por
+ * una. Ejemplo: "Llegó un pedido nuevo. Pedido número siete. Para Laura, a
+ * domicilio. Sesenta empanadas y diez papas rellenas."
  */
 export function anuncioNuevo(p: Pedido, ahora: Date = new Date()): string[] {
-  const productos = productosHablados(p)
   const frases: string[] = []
-  const programado = p.programado_para ? `${diaHablado(p.programado_para, ahora)} ${horaHablada(p.programado_para)}` : ''
-
-  if (p.estado === 'Por confirmar') {
-    frases.push(
-      programado
-        ? `¡Pedido por confirmar, ${numeroHablado(p)}, para ${programado}!`
-        : `¡Pedido por confirmar, ${numeroHablado(p)}!`,
-    )
-  } else if (programado) {
-    frases.push(`¡Nuevo pedido programado! ${capital(numeroHablado(p))}, para ${programado}.`)
-  } else {
-    frases.push(`¡Nuevo pedido! ${capital(numeroHablado(p))}.`)
-  }
-  frases.push(productos ? `${quien(p)}: ${productos}.` : `${quien(p)}.`)
-  if (p.consecutivo == null) frases.push('No quedó en la hoja: llamen al cliente.')
-  if (p.estado === 'Por confirmar') frases.push('Necesita confirmación.')
+  frases.push(p.estado === 'Por confirmar' ? 'Llegó un pedido por confirmar.' : 'Llegó un pedido nuevo.')
+  frases.push(numeroHablado(p))
+  if (p.programado_para) frases.push(`Es para ${diaHablado(p.programado_para, ahora)} ${horaHablada(p.programado_para)}.`)
+  frases.push(paraQuien(p))
+  frases.push(...frasesProductos(p))
+  if (p.consecutivo == null) frases.push('No quedó en la hoja. Llamen al cliente.')
+  if (p.estado === 'Por confirmar') frases.push('Hay que confirmar con el cliente.')
   return frases
 }
 
-/** Repetición mientras haya pedidos sin recibir. */
-export function anuncioPendientes(pendientes: Pedido[], ahora: Date = new Date()): string[] {
+/** Repetición mientras haya pedidos que nadie ha visto. */
+export function anuncioPendientes(pendientes: Pedido[]): string[] {
   if (pendientes.length === 1) {
     const p = pendientes[0]
-    const productos = productosHablados(p)
-    const frases = [`Recuerden: el pedido ${numeroHablado(p)} sigue sin recibir.`]
-    if (p.programado_para) frases.push(`Es para ${diaHablado(p.programado_para, ahora)} ${horaHablada(p.programado_para)}.`)
-    frases.push(productos ? `${quien(p)}: ${productos}.` : `${quien(p)}.`)
-    if (p.estado === 'Por confirmar') frases.push('Necesita confirmación.')
-    frases.push('Toquen Recibido en la pantalla.')
-    return frases
+    const cual = p.consecutivo != null ? `el pedido número ${numeroALetras(p.consecutivo)}` : 'un pedido sin número'
+    return [`Recuerden: ${cual} no se ha visto.`, paraQuien(p), 'Toquen Ya lo vi en la pantalla.']
   }
-  const numeros = pendientes.map((p) => (p.consecutivo != null ? `el ${p.consecutivo}` : 'uno sin número'))
+  const numeros = pendientes.map((p) => (p.consecutivo != null ? numeroALetras(p.consecutivo) : 'uno sin número'))
   return [
-    `¡Atención! Hay ${numeroALetras(pendientes.length)} pedidos sin recibir: ${unirConY(numeros)}.`,
-    'Toquen Recibido en la pantalla.',
+    `Hay ${numeroALetras(pendientes.length)} pedidos sin ver.`,
+    `Los números ${unirConY(numeros)}.`,
+    'Toquen Ya lo vi en la pantalla.',
   ]
 }
 
@@ -215,12 +207,13 @@ export function anuncioPendientes(pendientes: Pedido[], ahora: Date = new Date()
 export function anuncioProgramado(p: Pedido, ahora: Date = new Date()): string[] {
   if (!p.programado_para) return []
   const faltan = Math.round((new Date(p.programado_para).getTime() - ahora.getTime()) / 60000)
-  const cuando =
-    faltan > 0 ? `en ${numeroALetras(faltan)} ${faltan === 1 ? 'minuto' : 'minutos'}` : 'para ya'
-  const productos = productosHablados(p)
+  const cual = p.consecutivo != null ? `El pedido número ${numeroALetras(p.consecutivo)}` : 'Un pedido sin número'
   return [
-    `Recordatorio: el pedido ${numeroHablado(p)} está programado ${horaHablada(p.programado_para)}, ${cuando}.`,
-    productos ? `${quien(p)}: ${productos}.` : `${quien(p)}.`,
+    'Recordatorio.',
+    `${cual} es para ${diaHablado(p.programado_para, ahora)} ${horaHablada(p.programado_para)}.`,
+    faltan > 0 ? `Faltan ${numeroALetras(faltan)} ${faltan === 1 ? 'minuto' : 'minutos'}.` : 'Ya es la hora.',
+    paraQuien(p),
+    ...frasesProductos(p),
   ]
 }
 

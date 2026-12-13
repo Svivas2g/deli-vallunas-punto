@@ -20,8 +20,8 @@ export const AJUSTES_INICIALES = {
   repetirCadaSeg: 30,
   /** Cuántos minutos antes de la hora programada se recuerda un pedido. */
   recordatorioMin: 45,
-  /** Velocidad de la voz (1 = normal). */
-  velocidadVoz: 1,
+  /** Velocidad de la voz (1 = normal del navegador; 0,9 se entiende mejor). */
+  velocidadVoz: 0.9,
 }
 
 /** Red de seguridad: recarga completa aunque el tiempo real esté funcionando. */
@@ -29,3 +29,6 @@ export const RECARGA_CADA_MS = 60_000
 
 /** Cuánto dura en pantalla el aviso grande de pedido nuevo si nadie lo toca. */
 export const AVISO_GRANDE_MS = 6_500
+
+/** Cuánto tiempo se puede deshacer el último toque. */
+export const DESHACER_MS = 8_000

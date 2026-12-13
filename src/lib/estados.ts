@@ -1,84 +1,91 @@
 import type { Estado, Pedido } from '../tipos'
 
-export const ESTADOS: Estado[] = [
-  'Por confirmar',
-  'Nuevo',
-  'Confirmado',
-  'En preparacion',
-  'Despachado',
-  'Entregado',
-  'Cancelado',
-]
+// Los valores de la base no cambian ('Despachado', 'En preparacion'...). Aquí se
+// traducen a las palabras de la casa, que son las únicas que ve el personal.
 
-export type IdColumna = 'por-confirmar' | 'nuevos' | 'preparacion' | 'listos'
+export type IdColumna = 'por-atender' | 'preparando' | 'listos'
 
 export interface Columna {
   id: IdColumna
   titulo: string
-  tituloCorto: string
   estados: Estado[]
   vacio: string
 }
 
 export const COLUMNAS: Columna[] = [
   {
-    id: 'por-confirmar',
-    titulo: 'Por confirmar',
-    tituloCorto: 'Por confirmar',
-    estados: ['Por confirmar'],
-    vacio: 'Nada por confirmar. Los pedidos fuera de horario o muy grandes llegan aquí.',
+    id: 'por-atender',
+    titulo: 'Por atender',
+    estados: ['Por confirmar', 'Nuevo', 'Confirmado'],
+    vacio: 'No hay pedidos por ahora. Cuando llegue uno, suena y aparece aquí.',
   },
   {
-    id: 'nuevos',
-    titulo: 'Nuevos',
-    tituloCorto: 'Nuevos',
-    estados: ['Nuevo', 'Confirmado'],
-    vacio: 'Sin pedidos por ahora. Apenas llegue uno, te aviso en voz alta.',
-  },
-  {
-    id: 'preparacion',
-    titulo: 'En preparación',
-    tituloCorto: 'Preparando',
+    id: 'preparando',
+    titulo: 'Preparando',
     estados: ['En preparacion'],
-    vacio: 'No hay nada en la cocina.',
+    vacio: 'No hay nada preparándose.',
   },
   {
     id: 'listos',
-    titulo: 'Listos / En camino',
-    tituloCorto: 'Listos',
+    titulo: 'Listos y en camino',
     estados: ['Despachado'],
-    vacio: 'Cuando despaches un pedido, queda aquí hasta que lo entreguen.',
+    vacio: 'Aquí quedan los pedidos que ya salieron o están listos para recoger.',
   },
 ]
 
 export const esFinal = (e: Estado) => e === 'Entregado' || e === 'Cancelado'
 export const esActivo = (p: Pedido) => !esFinal(p.estado)
 
-/** Pedido que todavía nadie ha marcado como recibido: se anuncia y brilla. */
+/** Pedido que nadie ha marcado como visto: se anuncia en voz alta y brilla. */
 export const esSinRecibir = (p: Pedido) =>
   (p.estado === 'Nuevo' || p.estado === 'Por confirmar') && !p.recibido_en
 
-/** El bot todavía no ha procesado el último cambio de estado. */
-export const avisandoAlCliente = (p: Pedido) =>
-  !!p.estado_bot && p.estado !== p.estado_bot
+/** El bot todavía no ha procesado el último cambio. */
+export const avisandoAlCliente = (p: Pedido) => !!p.estado_bot && p.estado !== p.estado_bot
 
-/** Nombre del estado tal como lo lee el personal. */
+/** Dónde está el pedido, en palabras de la casa. */
 export function nombreEstado(p: Pick<Pedido, 'estado' | 'tipo'>): string {
   switch (p.estado) {
+    case 'Por confirmar':
+      return 'Por confirmar'
+    case 'Nuevo':
+    case 'Confirmado':
+      return 'Por atender'
     case 'En preparacion':
-      return 'En preparación'
+      return 'Preparando'
     case 'Despachado':
       return p.tipo === 'Domicilio' ? 'En camino' : 'Listo para recoger'
-    default:
-      return p.estado
+    case 'Entregado':
+      return 'Entregado'
+    case 'Cancelado':
+      return 'Cancelado'
   }
 }
 
-/** Nombre de un estado para el menú de corrección. */
-export function nombreEstadoMenu(e: Estado, tipo: Pedido['tipo']): string {
-  if (e === 'Despachado') return tipo === 'Domicilio' ? 'Despachado (en camino)' : 'Listo para recoger'
-  if (e === 'En preparacion') return 'En preparación'
-  return e
+/** "el pedido 7" / "el pedido de Laura" cuando no tiene número. */
+export function nombrePedido(p: Pedido): string {
+  if (p.consecutivo != null) return `el pedido ${p.consecutivo}`
+  return `el pedido de ${p.cliente?.trim() || 'cliente sin nombre'}`
+}
+
+/** Mensaje después de un cambio: "el pedido 7 pasó a Preparando". */
+export function textoCambio(p: Pedido, estado: Estado): string {
+  const quien = nombrePedido(p)
+  switch (estado) {
+    case 'Nuevo':
+    case 'Por confirmar':
+      return `${quien} volvió a Por atender`
+    case 'Confirmado':
+      return p.estado === 'Por confirmar' ? `${quien} quedó confirmado` : `${quien} volvió a Por atender`
+    case 'En preparacion':
+      return `${quien} pasó a Preparando`
+    case 'Despachado':
+      return p.tipo === 'Domicilio' ? `${quien} va en camino` : `${quien} está listo para recoger`
+    case 'Entregado':
+      return `${quien} quedó entregado`
+    case 'Cancelado':
+      return `${quien} quedó cancelado`
+  }
 }
 
 /** Hora que ordena el pedido dentro de su columna: la programada, o la de llegada. */

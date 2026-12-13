@@ -77,7 +77,8 @@ export function usePedidos(activo: boolean, alFallar: (mensaje: string) => void)
       setUltimaCarga(Date.now())
     } catch (e) {
       const mensaje = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e)
-      setErrorCarga(/fetch|network/i.test(mensaje) ? 'Sin conexión con el servidor de pedidos.' : mensaje)
+      console.warn('No se pudieron cargar los pedidos:', mensaje)
+      setErrorCarga('No se pudieron traer los pedidos.')
     } finally {
       cargando.current = false
     }
@@ -193,10 +194,11 @@ export function usePedidos(activo: boolean, alFallar: (mensaje: string) => void)
           return nuevo
         })
         const motivo = error?.message ?? 'la base no devolvió el pedido'
+        console.warn('No se guardó el cambio:', motivo)
         alFallarRef.current(
           /fetch|network/i.test(motivo)
-            ? 'No se guardó el cambio: no hay conexión. Intenta de nuevo cuando vuelva el internet.'
-            : `No se guardó el cambio (${motivo}). Se dejó como estaba.`,
+            ? 'No se guardó: no hay internet. El pedido quedó como estaba. Intenta otra vez cuando vuelva.'
+            : 'No se guardó el cambio. El pedido quedó como estaba. Intenta otra vez.',
         )
         return false
       }

@@ -19,7 +19,72 @@ interface Anuncio {
   campana: boolean
 }
 
-const PRIORIDAD_IDIOMAS = ['es-co', 'es-us', 'es-mx', 'es-419']
+// --- Cómo se elige la voz -------------------------------------------------------
+// El dueño pidió una voz femenina y poco robótica. La voz depende del equipo y del
+// navegador, así que cada voz disponible recibe un puntaje: calidad primero
+// (neuronal > Google > mejorada > normal), luego que sea femenina, luego el acento
+// (Colombia antes que el resto de Latinoamérica, y esta antes que España).
+// Las voces de juguete de Apple (Eddy, Grandpa, Rocko…) quedan al final: son las
+// más robóticas y fue la que se coló en las primeras pruebas.
+
+const ACENTO: Record<string, number> = {
+  'es-co': 15, 'es-us': 10, 'es-mx': 10, 'es-419': 10, 'es-ve': 9, 'es-pe': 8,
+  'es-ec': 8, 'es-cl': 7, 'es-ar': 6, 'es-es': 3,
+}
+
+// Nombres de voces femeninas conocidas: Microsoft neuronales (Edge) y de Windows,
+// Apple (macOS/iOS) y Android. Se comparan sin tildes y en minúsculas.
+const FEMENINAS = [
+  'salome', 'dalia', 'paloma', 'elvira', 'elena', 'paola', 'beatriz', 'candela', 'carlota',
+  'larissa', 'marina', 'nuria', 'renata', 'yolanda', 'abril', 'estrella', 'irene', 'laia',
+  'lia', 'triana', 'vera', 'ximena', 'catalina', 'camila', 'valentina', 'andrea', 'belkys',
+  'karina', 'lorena', 'margarita', 'maria', 'tania', 'sofia', 'teresa', 'sabina', 'helena',
+  'laura', 'paulina', 'monica', 'soledad', 'angelica', 'francisca', 'isabela', 'marisol',
+  'female', 'mujer', 'femenina',
+]
+const MASCULINAS = [
+  'gonzalo', 'jorge', 'alonso', 'alvaro', 'tomas', 'sebastian', 'cecilio', 'gerardo', 'liberto',
+  'luciano', 'pelayo', 'arnau', 'dario', 'elias', 'nil', 'saul', 'teo', 'raul', 'pablo', 'juan',
+  'diego', 'carlos', 'emilio', 'andres', 'mateo', 'jose', 'male', 'hombre', 'masculina',
+]
+// Voces de efectos de Apple: suenan a robot o a caricatura.
+const DE_JUGUETE = [
+  'eddy', 'flo', 'grandma', 'grandpa', 'reed', 'rocko', 'sandy', 'shelley', 'albert', 'bahh',
+  'bells', 'boing', 'bubbles', 'cellos', 'fred', 'jester', 'junior', 'kathy', 'organ', 'ralph',
+  'superstar', 'trinoids', 'whisper', 'wobble', 'zarvox', 'bad news', 'good news',
+]
+
+const sinTildes = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const contieneNombre = (nombre: string, lista: string[]) =>
+  lista.some((n) => new RegExp(`(^|[^a-z])${n}([^a-z]|$)`).test(nombre))
+const idiomaDe = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().replace('_', '-')
+
+/** Puntaje de una voz: más alto = más natural, femenina y cercana. */
+export function puntajeVoz(v: SpeechSynthesisVoice): number {
+  const idioma = idiomaDe(v)
+  if (!idioma.startsWith('es')) return -1000
+  const nombre = sinTildes(v.name)
+  let puntos = ACENTO[idioma] ?? 5
+  if (contieneNombre(nombre, DE_JUGUETE)) return puntos - 500
+  if (/natural|neural|online/.test(nombre)) puntos += 100
+  else if (/google/.test(nombre)) puntos += 80
+  else if (/premium|enhanced|mejorad|siri/.test(nombre)) puntos += 70
+  else puntos += 20
+  if (contieneNombre(nombre, FEMENINAS)) puntos += 40
+  else if (contieneNombre(nombre, MASCULINAS)) puntos -= 60
+  // "Google español" y "Google español de Estados Unidos" son voces de mujer.
+  else if (/google/.test(nombre)) puntos += 40
+  return puntos
+}
+
+/** Lo que se muestra en Ajustes al lado del nombre de la voz. */
+export function etiquetaVoz(v: { nombre: string; idioma: string }): string {
+  const nombre = sinTildes(v.nombre)
+  if (contieneNombre(nombre, DE_JUGUETE)) return 'suena a robot'
+  if (/natural|neural|online/.test(nombre)) return 'muy natural'
+  if (/google|premium|enhanced|mejorad/.test(nombre)) return 'natural'
+  return ''
+}
 
 const hayVoz = () => typeof window !== 'undefined' && 'speechSynthesis' in window
 
@@ -45,6 +110,11 @@ class Anunciador {
     return hayVoz()
   }
 
+  /** El navegador ya entregó su lista de voces (en Chrome llega tarde). */
+  get hayVocesCargadas() {
+    return this.voces.length > 0
+  }
+
   get ocupado() {
     return this.trabajando || this.cola.length > 0
   }
@@ -60,37 +130,29 @@ class Anunciador {
     return () => this.oyentes.delete(f)
   }
 
-  /** Voces en español primero (Colombia, EE. UU., México, Latinoamérica), luego el resto. */
+  /** Voces en español, de la más recomendada a la menos (ver puntajeVoz). */
   listarVoces(): OpcionVoz[] {
-    const puntaje = (v: SpeechSynthesisVoice) => {
-      const idioma = v.lang.toLowerCase().replace('_', '-')
-      const i = PRIORIDAD_IDIOMAS.indexOf(idioma)
-      if (i >= 0) return i
-      if (idioma.startsWith('es')) return 10
-      return 100
-    }
     return [...this.voces]
-      .sort((a, b) => puntaje(a) - puntaje(b) || a.name.localeCompare(b.name))
+      .filter((v) => idiomaDe(v).startsWith('es'))
+      .sort((a, b) => puntajeVoz(b) - puntajeVoz(a) || a.name.localeCompare(b.name))
       .map((v) => ({ uri: v.voiceURI, nombre: v.name, idioma: v.lang, local: v.localService }))
   }
 
-  /** La voz que se usará: la elegida en ajustes o la mejor en español. */
+  /** La mejor voz del equipo: femenina y natural si la hay. */
+  vozRecomendada(): SpeechSynthesisVoice | null {
+    const enEspanol = this.voces.filter((v) => idiomaDe(v).startsWith('es'))
+    if (!enEspanol.length) return null
+    return enEspanol.reduce((mejor, v) => (puntajeVoz(v) > puntajeVoz(mejor) ? v : mejor))
+  }
+
+  /** La voz que se usará: la elegida en ajustes o la recomendada. */
   vozActual(): SpeechSynthesisVoice | null {
     if (!this.voces.length) return null
     if (this.vozElegida) {
       const elegida = this.voces.find((v) => v.voiceURI === this.vozElegida)
       if (elegida) return elegida
     }
-    const norm = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().replace('_', '-')
-    for (const idioma of PRIORIDAD_IDIOMAS) {
-      const candidatas = this.voces.filter((v) => norm(v) === idioma)
-      // Entre varias del mismo país, preferir las de mejor calidad (Google/naturales).
-      const mejor =
-        candidatas.find((v) => /google|natural|online|premium|enhanced|mejorad/i.test(v.name)) ??
-        candidatas[0]
-      if (mejor) return mejor
-    }
-    return this.voces.find((v) => norm(v).startsWith('es')) ?? null
+    return this.vozRecomendada()
   }
 
   /** Se llama dentro del toque que activa el sonido. */

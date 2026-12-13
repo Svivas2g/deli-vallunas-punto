@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { History, LogOut, Maximize, Megaphone, Minimize, RefreshCw, Volume2, VolumeX } from 'lucide-react'
-import { anunciador, type OpcionVoz } from '../audio/voz'
+import { anunciador, etiquetaVoz, type OpcionVoz } from '../audio/voz'
 import type { Ajustes as TipoAjustes } from '../hooks/useAjustes'
 import type { EstadoConexion } from '../hooks/usePedidos'
 import { horaCorta, pesos } from '../lib/formato'
@@ -96,9 +96,13 @@ export function Ajustes({
     if (abierto) setVoces(anunciador.listarVoces())
   }, [abierto])
 
-  const enEspanol = voces.filter((v) => v.idioma.toLowerCase().startsWith('es'))
-  const otras = voces.filter((v) => !v.idioma.toLowerCase().startsWith('es'))
-  const actual = anunciador.vozActual()
+  // listarVoces ya trae solo las de español, de la más natural a la menos.
+  const enEspanol = voces
+  const recomendada = anunciador.vozRecomendada()
+  const nombreVoz = (v: OpcionVoz) => {
+    const etiqueta = etiquetaVoz(v)
+    return `${v.nombre}${etiqueta ? ` · ${etiqueta}` : ''}`
+  }
 
   return (
     <PanelLateral abierto={abierto} titulo="Ajustes" alCerrar={alCerrar}>
@@ -138,28 +142,26 @@ export function Ajustes({
           <label className="ajuste">
             <span className="ajuste-etiqueta">Voz que anuncia los pedidos</span>
             <select value={ajustes.vozURI ?? ''} onChange={(e) => cambiar({ vozURI: e.target.value || null })}>
-              <option value="">La mejor en español ({actual ? actual.name : 'todavía no hay voces'})</option>
+              <option value="">
+                La recomendada ({recomendada ? recomendada.name : 'todavía no hay voces'})
+              </option>
               {enEspanol.length > 0 && (
-                <optgroup label="En español">
+                <optgroup label="Otras voces en español">
                   {enEspanol.map((v) => (
                     <option key={v.uri} value={v.uri}>
-                      {v.nombre} ({v.idioma})
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {otras.length > 0 && (
-                <optgroup label="Otros idiomas">
-                  {otras.map((v) => (
-                    <option key={v.uri} value={v.uri}>
-                      {v.nombre} ({v.idioma})
+                      {nombreVoz(v)}
                     </option>
                   ))}
                 </optgroup>
               )}
             </select>
-            {voces.length > 0 && enEspanol.length === 0 && (
+            {anunciador.hayVocesCargadas && enEspanol.length === 0 && (
               <span className="nota nota-error">Este equipo no tiene voces en español. Hay que instalar una en la configuración del equipo.</span>
+            )}
+            {recomendada && etiquetaVoz({ nombre: recomendada.name, idioma: recomendada.lang }) !== 'muy natural' && (
+              <span className="nota">
+                Para una voz más natural, abre esta pantalla en Microsoft Edge: trae la voz de Salomé, colombiana.
+              </span>
             )}
           </label>
         )}

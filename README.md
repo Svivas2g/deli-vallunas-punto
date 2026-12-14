@@ -41,10 +41,24 @@ La usan personas de unos 60 años, así que todo se resuelve con un toque y con 
 
 - Tres columnas: "Por atender", "Preparando" y "Listos y en camino" (en celular,
   tres pestañas).
+- Cada tarjeta es corta: número, nombre, entrega, cuánto lleva, alertas de una línea
+  y lo que pidieron. Dirección, teléfono, dinero, pago y notas van detrás de "Ver
+  dirección, teléfono y pago". El pedido por confirmar y el que no quedó anotado se
+  quedan arriba de su columna hasta resolverse; abajo dice "Hay N pedidos más abajo".
 - Cada pedido tiene un solo botón grande abajo con el siguiente paso ("Ya lo vi",
-  "Empezar a preparar", "Ya salió", "Ya está listo", "Ya se entregó"). Lo demás va en
-  "Más opciones".
-- Después de cada toque sale un aviso con "Deshacer" durante 8 segundos. Solo piden
-  confirmación "No se puede", cancelar y despachar un domicilio sin pagar.
+  "Empezar a preparar", "Ya salió", "Ya está listo", "Ya se entregó"), con el número
+  del pedido adentro. Lo demás va en "Más opciones".
+- Después de un toque, los botones no responden durante 0,8 s (un doble toque no
+  cambia el pedido de al lado) y la tarjeta se queda 3 s diciendo a dónde pasó.
+- Abajo y a lo ancho sale "Deshacer" durante 15 segundos; se apilan hasta 3 cambios
+  ("Deshacer el último"). Si otro equipo ya cambió el pedido, no se pisa: sale "Otro
+  equipo ya cambió este pedido. Ya está actualizado."
+- "Ya salió" de un domicilio pide primero el valor del domicilio si falta y pregunta
+  si el cliente ya pagó. "Ya se entregó" de un domicilio sin pagar también pregunta.
+  El entregado se queda 5 minutos en gris con "No se entregó todavía".
+- "Buscar un pedido" (en la barra) busca por número, nombre o teléfono.
+- El aviso grande dura 15 s y vuelve con cada repetición de la voz mientras el pedido
+  siga sin ver. La voz agrupa los pedidos que llegan juntos en un solo anuncio y avisa
+  cuando se va y vuelve el internet o cuando se cierra la sesión.
 - La voz, el silencio, la pantalla completa, el historial, la venta del día y "Salir"
-  están dentro de "Ajustes".
+  están dentro de "Ajustes". "Salir" cierra solo ese equipo.

@@ -19,6 +19,10 @@ export interface Pregunta<T extends string = string> {
   opciones: OpcionModal<T>[]
   /** Texto del botón que cierra sin hacer nada. */
   textoCerrar?: string
+  /** Qué botón lleva el foco al abrir: 'cerrar' (la opción segura) o el valor de una opción. */
+  foco?: 'cerrar' | T
+  /** Contenido propio (por ejemplo, un campo). Reemplaza las opciones y el botón de cerrar. */
+  cuerpo?: (responder: (valor: T | null) => void) => ReactNode
 }
 
 type Preguntar = <T extends string>(p: Pregunta<T>) => Promise<T | null>
@@ -105,26 +109,36 @@ export function ProveedorModal({ children }: { children: ReactNode }) {
                 {abierta.pregunta.titulo}
               </h2>
               {abierta.pregunta.mensaje && <div className="modal-mensaje">{abierta.pregunta.mensaje}</div>}
-              <div className="modal-opciones">
-                {abierta.pregunta.opciones.map((o, i) => (
+              {abierta.pregunta.cuerpo ? (
+                abierta.pregunta.cuerpo(cerrar)
+              ) : (
+                <div className="modal-opciones">
+                  {abierta.pregunta.opciones.map((o, i) => (
+                    <button
+                      key={o.valor}
+                      className={`boton boton-${o.tono ?? 'neutro'}`}
+                      autoFocus={
+                        abierta.pregunta.foco ? abierta.pregunta.foco === o.valor : i === 0 && o.tono !== 'peligro'
+                      }
+                      onClick={() => cerrar(o.valor)}
+                    >
+                      {o.icono}
+                      {o.texto}
+                    </button>
+                  ))}
                   <button
-                    key={o.valor}
-                    className={`boton boton-${o.tono ?? 'neutro'}`}
-                    autoFocus={i === 0 && o.tono !== 'peligro'}
-                    onClick={() => cerrar(o.valor)}
+                    className="boton boton-neutro"
+                    autoFocus={
+                      abierta.pregunta.foco
+                        ? abierta.pregunta.foco === 'cerrar'
+                        : abierta.pregunta.opciones[0]?.tono === 'peligro'
+                    }
+                    onClick={() => cerrar(null)}
                   >
-                    {o.icono}
-                    {o.texto}
+                    {abierta.pregunta.textoCerrar ?? 'Volver'}
                   </button>
-                ))}
-                <button
-                  className="boton boton-neutro"
-                  autoFocus={abierta.pregunta.opciones[0]?.tono === 'peligro'}
-                  onClick={() => cerrar(null)}
-                >
-                  {abierta.pregunta.textoCerrar ?? 'Volver'}
-                </button>
-              </div>
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}

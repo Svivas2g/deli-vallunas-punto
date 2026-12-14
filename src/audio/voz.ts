@@ -17,6 +17,16 @@ export interface OpcionVoz {
 interface Anuncio {
   frases: string[]
   campana: boolean
+  /** Identifica el anuncio para no repetirlo en la cola ("pendientes", "nuevos:7,8"). */
+  clave?: string
+  /** Pedidos de los que habla: si los marcan como vistos, el anuncio sobra. */
+  pedidos?: number[]
+}
+
+export interface OpcionesAnuncio {
+  campana?: boolean
+  clave?: string
+  pedidos?: number[]
 }
 
 // --- Cómo se elige la voz -------------------------------------------------------
@@ -119,6 +129,11 @@ class Anunciador {
     return this.trabajando || this.cola.length > 0
   }
 
+  /** Cuándo terminó de hablar por última vez (la repetición cuenta desde aquí). */
+  ultimoFin = 0
+
+  private actual: Anuncio | null = null
+
   private cargarVoces() {
     this.voces = speechSynthesis.getVoices()
     this.oyentes.forEach((f) => f())
@@ -170,10 +185,32 @@ class Anunciador {
     }
   }
 
-  anunciar(frases: string[], opciones: { campana?: boolean } = {}): Promise<void> {
+  anunciar(frases: string[], opciones: OpcionesAnuncio = {}): Promise<void> {
     if (this.silenciado || !this.desbloqueado) return Promise.resolve()
-    this.cola.push({ frases: frases.filter(Boolean), campana: opciones.campana ?? true })
+    const { clave, pedidos } = opciones
+    // Sin duplicados: si ese mismo anuncio ya está en la cola o sonando, no se repite.
+    if (clave && (this.actual?.clave === clave || this.cola.some((a) => a.clave === clave))) {
+      return this.esperaActual ?? Promise.resolve()
+    }
+    this.cola.push({ frases: frases.filter(Boolean), campana: opciones.campana ?? true, clave, pedidos })
     return this.procesar()
+  }
+
+  /**
+   * Saca de la cola lo que ya sobra (por ejemplo, los anuncios de un pedido que
+   * acaban de marcar como visto) y corta la frase en curso si también sobra.
+   */
+  quitar(sobra: (a: { clave?: string; pedidos?: number[] }) => boolean) {
+    this.cola = this.cola.filter((a) => !sobra(a))
+    if (this.actual && sobra(this.actual)) {
+      this.generacion++
+      if (hayVoz()) speechSynthesis.cancel()
+    }
+  }
+
+  /** Hay algo en la cola o sonando con esta clave. */
+  tiene(clave: string) {
+    return this.actual?.clave === clave || this.cola.some((a) => a.clave === clave)
   }
 
   /** Prueba de voz desde la barra o los ajustes (suena aunque esté silenciado). */
@@ -204,16 +241,21 @@ class Anunciador {
       try {
         while (this.cola.length) {
           const anuncio = this.cola.shift()!
+          this.actual = anuncio
           const gen = this.generacion
           if (anuncio.campana) await tocarCampana()
           for (const frase of anuncio.frases) {
             if (gen !== this.generacion) break
             await this.decir(frase)
           }
+          this.actual = null
+          this.ultimoFin = Date.now()
         }
       } finally {
+        this.actual = null
         this.trabajando = false
         this.esperaActual = null
+        this.ultimoFin = Date.now()
       }
     })()
     return this.esperaActual

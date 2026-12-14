@@ -66,7 +66,7 @@ export function Historial({
         {!filtrados.length && (
           <p className="columna-vacia">
             {delDia.length
-              ? 'Ningún pedido de hoy coincide con esa búsqueda.'
+              ? 'Ningún pedido entregado o cancelado coincide con esa búsqueda. Los que siguen abiertos están en el tablero (o en «Buscar un pedido», arriba).'
               : 'Todavía no hay pedidos entregados ni cancelados hoy.'}
           </p>
         )}

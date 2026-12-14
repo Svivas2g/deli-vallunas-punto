@@ -1,15 +1,21 @@
 /* ---------------- Aviso grande de pedido nuevo ---------------- */
 
+/* Por encima de todo: ventanas (100), paneles (60) y el aviso de Deshacer (110). */
 .aviso-grande {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 130;
   display: grid;
   place-items: center;
-  padding: clamp(0.75rem, 3vw, 3rem);
+  padding: 1rem clamp(0.75rem, 3vw, 3rem);
   background: radial-gradient(ellipse at 50% 40%, #a02c39 0%, #6e1a24 62%, #4a1118 100%);
-  cursor: pointer;
   overflow: hidden;
+}
+
+/* Foco visible sobre el rojo: 6,30:1 o más. */
+.aviso-grande :focus-visible {
+  outline: 4px solid #fff4dc;
+  outline-offset: 4px;
 }
 
 /* Por confirmar: fondo dorado con el cartel rojo encima. */
@@ -53,13 +59,16 @@
   }
 }
 
+/* Nunca se sale de la pantalla: alto máximo y contenido recortado (nombre a 2
+   renglones, 3 productos a un renglón cada uno). */
 .aviso-caja {
   position: relative;
   width: min(1180px, 100%);
-  min-height: min(76vh, 760px);
+  min-height: 0;
+  max-height: calc(100dvh - 2rem);
   display: grid;
   place-items: center;
-  padding: clamp(4rem, 13vh, 8rem) clamp(1.5rem, 6vw, 6rem) clamp(3.8rem, 11vh, 7.5rem);
+  padding: clamp(2.5rem, 8vh, 5rem) clamp(1.5rem, 6vw, 6rem);
 }
 
 .aviso-marco {
@@ -76,21 +85,23 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(0.35rem, 1.4vh, 1rem);
+  gap: clamp(0.3rem, 1.2vh, 0.9rem);
   color: #fff;
   text-align: center;
+  width: 100%;
   max-width: 100%;
+  min-width: 0;
 }
 
 .aviso-titulo {
   font-family: var(--pincel);
-  font-size: clamp(2rem, 4.4vw, 4.2rem);
+  font-size: clamp(1.8rem, min(4.4vw, 6.5vh), 4.2rem);
   line-height: 1.05;
 }
 
 .aviso-numero {
   font-weight: 800;
-  font-size: clamp(5rem, 20vh, 15rem);
+  font-size: clamp(4rem, 14vh, 11rem);
   line-height: 0.85;
   letter-spacing: -0.04em;
   color: var(--dorado-claro);
@@ -108,15 +119,21 @@
 }
 
 .aviso-sin-numero {
-  font-size: clamp(3rem, 12vh, 8rem);
+  font-size: clamp(2.6rem, 9vh, 6rem);
   letter-spacing: -0.02em;
 }
 
+/* Máximo 2 renglones. */
 .aviso-cliente {
-  font-size: clamp(1.6rem, 4vw, 3.2rem);
+  max-width: 100%;
+  font-size: clamp(1.6rem, min(4vw, 6vh), 3.2rem);
   font-weight: 800;
   line-height: 1.1;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .aviso-insignias {
@@ -143,39 +160,56 @@
   height: 1.2em;
 }
 
-.aviso-alerta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
+/* "Era para las 2:00 p. m., ya pasó la hora": rojo alerta sobre blanco, 8,18 */
+.aviso-insignia-alerta {
   background: #fff;
+  border-color: #fff;
   color: var(--rojo-alerta);
-  font-weight: 800;
-  font-size: clamp(1.05rem, 2.2vw, 1.6rem);
-  padding: 0.5rem 1.1rem;
-  border-radius: 12px;
 }
 
-.aviso-alerta svg {
+/* La pregunta de Por confirmar y el aviso de "sin anotar": texto, no botón. */
+.aviso-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: 44ch;
+  padding-left: 0.8rem;
+  border-left: 6px solid var(--dorado-claro);
+  color: #fff;
+  font-weight: 700;
+  font-size: clamp(1.1rem, min(2.2vw, 3.2vh), 1.6rem);
+  line-height: 1.25;
+  text-align: left;
+}
+
+.aviso-nota svg {
   width: 1.2em;
   height: 1.2em;
+  flex: none;
+  margin-top: 0.1em;
 }
 
-/* café sobre dorado claro: 9,01 */
-.aviso-alerta-dorada {
-  background: var(--dorado-claro);
-  color: var(--cafe);
-  box-shadow: inset 0 0 0 3px var(--dorado);
+.aviso-nota-dorada {
+  color: #fff4dc;
 }
 
+/* Hasta 3 productos, cada uno en un renglón. */
 .aviso-lineas {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.1rem;
-  font-size: clamp(1.1rem, 2.2vw, 1.7rem);
-  font-weight: 600;
+  font-size: clamp(1.1rem, min(2.2vw, 3.4vh), 1.7rem);
+  font-weight: 700;
   color: #fff4dc;
-  max-width: 50ch;
+  width: min(50ch, 100%);
+}
+
+.aviso-lineas li {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .boton-enorme {
@@ -185,8 +219,27 @@
   border-radius: 18px;
 }
 
-.aviso-contenido .boton-enorme {
-  margin-top: 0.4rem;
+.aviso-botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem 1.2rem;
+  margin-top: 0.3rem;
+}
+
+/* "Cerrar": solo cierra (blanco sobre el rojo del marco: 11,4). */
+.aviso-cerrar {
+  min-height: 80px;
+  padding: 0.8rem 2rem;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  background: transparent;
+  color: #fff;
+  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+}
+
+.aviso-cerrar:active {
+  background: var(--rojo-hondo);
 }
 
 .aviso-pie {
@@ -210,12 +263,16 @@
 
 @media (max-width: 699px) {
   .aviso-caja {
-    min-height: 82vh;
-    padding: 4.6rem 1.4rem 5rem;
+    padding: 3.4rem 1.4rem 3.6rem;
   }
 
   .aviso-numero {
-    font-size: clamp(5rem, 16vh, 8rem);
+    font-size: clamp(4rem, 13vh, 7rem);
+  }
+
+  .aviso-botones .boton {
+    flex: 1 1 100%;
+    min-height: 72px;
   }
 }
 
@@ -331,7 +388,7 @@
 }
 
 .panel-cerrar:active {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--rojo-hondo);
 }
 
 .panel-cuerpo {
@@ -382,6 +439,82 @@
   padding-left: 2.9rem;
   min-height: 60px;
   font-size: 1.2rem;
+}
+
+/* ---- Buscar un pedido ---- */
+
+.busqueda-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding-bottom: 1rem;
+}
+
+.busqueda-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.resultado-busqueda {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'numero accion'
+    'nombre accion'
+    'donde accion';
+  align-items: center;
+  gap: 0.1rem 0.8rem;
+  min-height: 64px;
+  padding: 0.6rem 0.9rem;
+  border: 2px solid var(--borde-control);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--cafe);
+  text-align: left;
+}
+
+.resultado-busqueda:active {
+  background: #efe4d2;
+  transform: scale(0.99);
+}
+
+.resultado-numero {
+  grid-area: numero;
+  font-weight: 800;
+  font-size: 1.3rem;
+  color: var(--rojo);
+}
+
+.resultado-nombre {
+  grid-area: nombre;
+  font-weight: 700;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.resultado-donde {
+  grid-area: donde;
+  font-size: 1.05rem;
+}
+
+.resultado-accion {
+  grid-area: accion;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--rojo);
+}
+
+.resultado-accion svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.resultado-terminado {
+  background: #f7f2ea;
 }
 
 .historial-lista {
@@ -452,10 +585,14 @@
   min-height: var(--tactil);
   padding: 0.35rem 0.9rem;
   border-radius: 12px;
-  border: 2px solid var(--borde-fuerte);
+  border: 2px solid var(--borde-control);
   background: #fff;
   font-weight: 800;
   font-size: 1.05rem;
+}
+
+.segmento:not(.activo):active {
+  background: #efe4d2;
 }
 
 .segmento.activo {
@@ -483,17 +620,29 @@
   margin-top: 1rem;
 }
 
-/* ---------------- Aviso después de cada toque, con "Deshacer" ---------------- */
-
-/* Arriba, sobre la barra: abajo taparía los botones de las tarjetas. */
+/* ---------------- Aviso después de cada toque, con "Deshacer" ----------------
+   Abajo y a lo ancho, cerca del dedo. El tablero reserva su alto (--alto-avisos)
+   para que no tape ningún botón. */
 .avisos {
   position: fixed;
-  left: 50%;
-  top: max(0.5rem, env(safe-area-inset-top));
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 110;
-  width: min(760px, calc(100vw - 1.5rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0 clamp(0.5rem, 1.6vw, 1.6rem);
+  padding-bottom: max(0px, env(safe-area-inset-bottom));
   pointer-events: none;
+}
+
+.avisos > div:not(:empty) {
+  padding-bottom: 0.5rem;
+}
+
+.avisos > div + div:not(:empty) {
+  margin-top: -0.5rem;
 }
 
 /* blanco sobre café: 14,9; sobre verde: 8,20; sobre rojo alerta: 8,18 */
@@ -501,19 +650,24 @@
   position: relative;
   pointer-events: auto;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0.7rem 1rem;
-  padding: 1rem 1rem 1.25rem 1.2rem;
+  width: min(1400px, 100%);
+  margin: 0 auto;
+  padding: 0.8rem 1rem 1.05rem 1.2rem;
   border-radius: 16px;
   background: var(--cafe);
   color: #fff;
-  box-shadow: 0 20px 40px -14px rgba(43, 26, 16, 0.7);
+  box-shadow: 0 -6px 30px -10px rgba(43, 26, 16, 0.7);
   overflow: hidden;
 }
 
 .aviso-hecho {
   background: var(--verde);
+}
+
+.aviso-info {
+  background: var(--cafe);
 }
 
 .aviso-error {
@@ -528,9 +682,18 @@
 
 .aviso-texto {
   flex: 1 1 12rem;
+  min-width: 0;
   font-weight: 800;
   font-size: 1.25rem;
   line-height: 1.25;
+}
+
+/* "Antes: el pedido 905 quedó como visto" (se deshace después del último). */
+.aviso-anterior {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 400;
+  font-size: 1.05rem;
 }
 
 .aviso-boton {
@@ -539,7 +702,7 @@
   justify-content: center;
   gap: 0.5rem;
   flex: none;
-  min-height: var(--tactil);
+  min-height: 64px;
   padding: 0.4rem 1.3rem;
   border: 3px solid #fff;
   border-radius: 12px;
@@ -549,12 +712,22 @@
   font-size: 1.15rem;
 }
 
-/* café sobre dorado claro: 9,01 */
+.aviso-boton:active {
+  transform: scale(0.97);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* café sobre dorado claro: 9,01; presionado: 7,60 */
 .aviso-deshacer {
   background: var(--dorado-claro);
   border-color: var(--dorado-claro);
   color: var(--cafe);
   font-size: 1.25rem;
+}
+
+.aviso-deshacer:active {
+  background: #e6b455;
+  border-color: #e6b455;
 }
 
 .aviso-boton svg {
@@ -576,9 +749,30 @@
   transform-origin: left center;
 }
 
+/* Celular: compacto, el botón a la derecha del texto (≤150 px de alto). */
 @media (max-width: 520px) {
+  .aviso {
+    padding: 0.6rem 0.6rem 0.85rem 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .aviso > svg {
+    display: none;
+  }
+
+  .aviso-texto {
+    flex-basis: 0;
+    font-size: 1.15rem;
+  }
+
+  .aviso-anterior {
+    font-size: 1rem;
+  }
+
   .aviso-boton {
-    width: 100%;
+    width: auto;
+    padding-inline: 0.8rem;
+    font-size: 1.1rem;
   }
 }
 

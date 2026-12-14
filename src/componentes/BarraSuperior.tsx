@@ -1,4 +1,4 @@
-import { Settings, Wifi, WifiOff } from 'lucide-react'
+import { Search, Settings, Wifi, WifiOff } from 'lucide-react'
 import { useAhora } from '../hooks/useAhora'
 import type { EstadoConexion } from '../hooks/usePedidos'
 import { fechaLarga, horaReloj } from '../lib/formato'
@@ -18,15 +18,17 @@ function Reloj() {
   )
 }
 
-/** Barra mínima: logo, fecha y hora, pedidos de hoy, conexión y un solo botón "Ajustes". */
+/** Barra mínima: logo, fecha y hora, pedidos de hoy, conexión, "Buscar un pedido" y "Ajustes". */
 export function BarraSuperior({
   pedidosHoy,
   conexion,
   alAbrirAjustes,
+  alBuscar,
 }: {
   pedidosHoy: number
   conexion: EstadoConexion
   alAbrirAjustes: () => void
+  alBuscar: () => void
 }) {
   return (
     <header className={`barra ${conexion === 'sin-conexion' ? 'barra-sin-conexion' : ''}`}>
@@ -45,9 +47,14 @@ export function BarraSuperior({
             ? 'Conectado'
             : conexion === 'reconectando'
               ? 'Conectando…'
-              : 'Sin internet: los pedidos nuevos no van a llegar'}
+              : 'Sin internet: revisen el wifi o el módem. Los pedidos nuevos no van a llegar.'}
         </span>
       </p>
+
+      <button className="boton-barra boton-buscar" onClick={alBuscar}>
+        <Search aria-hidden />
+        Buscar un pedido
+      </button>
 
       <button className="boton-barra" onClick={alAbrirAjustes}>
         <Settings aria-hidden />

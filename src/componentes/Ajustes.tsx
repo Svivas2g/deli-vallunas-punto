@@ -3,7 +3,7 @@ import { History, LogOut, Maximize, Megaphone, Minimize, RefreshCw, Volume2, Vol
 import { anunciador, etiquetaVoz, type OpcionVoz } from '../audio/voz'
 import type { Ajustes as TipoAjustes } from '../hooks/useAjustes'
 import type { EstadoConexion } from '../hooks/usePedidos'
-import { horaCorta, pesos } from '../lib/formato'
+import { conPunto, horaCorta, pesos } from '../lib/formato'
 import { PanelLateral } from './PanelLateral'
 
 function usePantallaCompleta() {
@@ -108,9 +108,11 @@ export function Ajustes({
     <PanelLateral abierto={abierto} titulo="Ajustes" alCerrar={alCerrar}>
       <section className="ajustes-grupo">
         <p className="venta-hoy">
-          Venta de hoy: <strong>{pesos(ventaHoy)}</strong>
+          Venta de hoy (pedidos tomados, sin contar cancelados): <strong>{pesos(ventaHoy)}</strong>
         </p>
-        <p className="nota">Suma de los productos de los pedidos de hoy, sin contar cancelados ni domicilios. Entregados: {entregadosHoy}.</p>
+        <p className="nota">
+          Suma los productos de los pedidos de hoy, estén o no entregados o pagados. No suma los domicilios. Entregados: {entregadosHoy}.
+        </p>
         <button className="boton boton-neutro boton-ajuste" onClick={alAbrirHistorial}>
           <History aria-hidden />
           Ver los entregados y cancelados de hoy
@@ -192,7 +194,7 @@ export function Ajustes({
         <h3>Este equipo</h3>
         <ul className="ajustes-datos">
           <li>{conexion === 'en-linea' ? 'Conectado: los pedidos llegan solos.' : conexion === 'reconectando' ? 'Conectando…' : 'Sin internet: los pedidos nuevos no van a llegar.'}</li>
-          <li>Última revisión de pedidos: {ultimaCarga ? horaCorta(new Date(ultimaCarga)) : 'todavía no'}.</li>
+          <li>{conPunto(`Última revisión de pedidos: ${ultimaCarga ? horaCorta(new Date(ultimaCarga)) : 'todavía no'}`)}</li>
           <li>{pantallaEncendida ? 'La pantalla se mantiene encendida.' : 'Este navegador no puede mantener la pantalla encendida: revisa que el equipo no se apague solo.'}</li>
         </ul>
         <button className="boton boton-neutro boton-ajuste" onClick={alRecargar}>

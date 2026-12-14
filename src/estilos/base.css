@@ -15,6 +15,9 @@
      ámbar texto #6A3A00 sobre #FBEBC8 ........ 8,03
      verde texto #154A24 sobre #E6F2E4 ........ 8,93
      rojo texto #7A1E28 sobre #F6E3E0 ......... 8,31
+     borde de controles #8A7350 sobre papel ... 4,44 (sobre crema 4,16; sobre blanco 4,52)
+     café sobre ámbar #F2A900 (ficha "Ojo") ... 7,21
+     blanco sobre #6A3A00 ("Sin pagar") ....... 9,47
    ------------------------------------------------------------------ */
 
 :root {
@@ -39,6 +42,9 @@
   --verde-palido: #e6f2e4;
   --borde: #e5d6bf;
   --borde-fuerte: #b9a27e;
+  /* Borde de inputs, select, buscador, pestañas y botones neutros: 3:1 o más contra
+     el fondo (#B9A27E queda solo para separadores decorativos). */
+  --borde-control: #8a7350;
 
   --letra: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --pincel: 'Kaushan Script', 'Brush Script MT', cursive;
@@ -167,12 +173,23 @@ a {
   flex: none;
 }
 
+/* Respuesta visible al presionar: se hunde y cambia de tono. */
 .boton:active {
-  transform: translateY(1px) scale(0.99);
+  transform: scale(0.97);
+  box-shadow: inset 0 4px 0 rgba(0, 0, 0, 0.22);
 }
 
-.boton:disabled {
-  opacity: 0.6;
+/* Deshabilitado: color plano legible (10,1:1), no transparencia. */
+.boton:disabled,
+.boton[aria-disabled='true'] {
+  opacity: 1;
+  background: #e5d6bf;
+  border-color: #e5d6bf;
+  color: var(--cafe);
+  cursor: not-allowed;
+}
+
+.boton.cargando {
   cursor: progress;
 }
 
@@ -185,15 +202,24 @@ a {
   background: var(--rojo-hondo);
 }
 
+/* Contorno #8A5A00: 5,83:1 sobre papel. */
 .boton-dorado {
   background: var(--dorado-claro);
   color: var(--cafe);
-  border-color: var(--dorado);
+  border-color: #8a5a00;
+}
+
+.boton-dorado:active {
+  background: #e6b455;
 }
 
 .boton-verde {
   background: var(--verde);
   color: #fff;
+}
+
+.boton-verde:active {
+  background: #143d1f;
 }
 
 .boton-peligro {
@@ -202,25 +228,47 @@ a {
   border-color: var(--rojo-alerta);
 }
 
+.boton-peligro:active {
+  background: #fbedea;
+}
+
 .boton-neutro {
   background: #fff;
   color: var(--cafe);
-  border-color: var(--borde-fuerte);
+  border-color: var(--borde-control);
 }
 
 .boton-fantasma {
   background: transparent;
   color: var(--cafe-suave);
-  border-color: var(--borde-fuerte);
+  border-color: var(--borde-control);
 }
 
+.boton-neutro:active,
+.boton-fantasma:active {
+  background: #efe4d2;
+}
+
+/* "Guardar" del domicilio: neutro con borde café (un solo relleno sólido por tarjeta). */
+.boton-guardar.boton-neutro {
+  border-color: var(--cafe);
+}
+
+/* A contorno: el único relleno sólido de la tarjeta es el botón del paso (10,31:1). */
 .boton-whatsapp {
-  background: var(--verde);
+  background: #fff;
+  color: var(--verde-texto);
+  border-color: var(--verde-texto);
+}
+
+.boton-whatsapp:active {
+  background: #143d1f;
+  border-color: #143d1f;
   color: #fff;
 }
 
 .boton-chico {
-  min-height: 48px;
+  min-height: 56px;
   padding: 0.4rem 0.8rem;
   font-size: 1rem;
 }
@@ -247,7 +295,7 @@ input:not([type]),
 select {
   min-height: var(--tactil);
   padding: 0.5rem 0.85rem;
-  border: 2px solid var(--borde-fuerte);
+  border: 2px solid var(--borde-control);
   border-radius: 12px;
   background: #fff;
   width: 100%;
@@ -311,6 +359,37 @@ input[aria-invalid='true'] {
   background:
     radial-gradient(ellipse at 50% 0%, rgba(217, 162, 58, 0.22), transparent 60%),
     var(--crema);
+}
+
+/* La sesión se cerró sola: franja roja arriba de la clave. */
+.ingreso-perdida {
+  align-content: start;
+  gap: 1.2rem;
+}
+
+.franja-perdida {
+  width: min(900px, 100%);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 1rem 1.2rem;
+  border-radius: 14px;
+  background: var(--rojo-alerta);
+  color: #fff;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  box-shadow: 0 12px 28px -14px rgba(155, 27, 27, 0.8);
+}
+
+.franja-perdida svg {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+}
+
+.franja-perdida strong {
+  display: block;
+  font-size: 1.4rem;
 }
 
 .ingreso-caja {
@@ -385,8 +464,9 @@ input[aria-invalid='true'] {
   justify-content: center;
   gap: clamp(0.8rem, 2.4vh, 1.6rem);
   padding: 2rem 1.25rem;
+  /* Halo suave: el título queda en 7,15:1 y el texto en 7,51:1. */
   background:
-    radial-gradient(ellipse at 50% 30%, rgba(217, 162, 58, 0.28), transparent 65%),
+    radial-gradient(ellipse at 50% 30%, rgba(217, 162, 58, 0.15), transparent 65%),
     var(--crema);
   text-align: center;
   cursor: pointer;

@@ -27,8 +27,24 @@ export const AJUSTES_INICIALES = {
 /** Red de seguridad: recarga completa aunque el tiempo real esté funcionando. */
 export const RECARGA_CADA_MS = 60_000
 
-/** Cuánto dura en pantalla el aviso grande de pedido nuevo si nadie lo toca. */
-export const AVISO_GRANDE_MS = 6_500
+/** Cuánto dura en pantalla el aviso grande si nadie lo toca. Vuelve a salir con
+ *  cada repetición de la voz mientras el pedido siga sin ver. */
+export const AVISO_GRANDE_MS = 15_000
 
-/** Cuánto tiempo se puede deshacer el último toque. */
-export const DESHACER_MS = 8_000
+/** Cuánto tiempo se puede deshacer cada cambio (se apilan hasta 3). */
+export const DESHACER_MS = 15_000
+
+/** Después de un toque, los botones del paso no responden durante este tiempo
+ *  (evita que un doble toque cambie también el pedido de al lado). */
+export const BLOQUEO_TOQUE_MS = 800
+
+/** La tarjeta que cambió se queda en su sitio este tiempo, diciendo a dónde pasó. */
+export const QUEDARSE_MS = 3_000
+
+/** Un pedido recién entregado se queda en "Listos y en camino", en gris. */
+export const ENTREGADO_VISIBLE_MS = 5 * 60_000
+
+/** Valor del domicilio: por encima de esto se pide confirmación, y no se acepta
+ *  nada mayor que el tope (en Cali un domicilio vale miles de pesos). */
+export const DOMICILIO_CONFIRMAR = 30_000
+export const DOMICILIO_TOPE = 50_000

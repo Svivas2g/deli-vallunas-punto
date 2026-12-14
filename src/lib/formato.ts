@@ -126,10 +126,17 @@ export function duracion(minutos: number): string {
   return hr ? `${d} d ${hr} h` : `${d} d`
 }
 
-/** Teléfono de WhatsApp: solo cuenta si son dígitos (a veces llega un usuario sin número). */
+/**
+ * Teléfono con el que se puede llamar o escribir. Acepta espacios, guiones, "+" y
+ * paréntesis ("+57 300 123 4567"); a un celular de 10 dígitos le pone el 57.
+ * Devuelve null si no es un número (a veces llega un usuario de WhatsApp).
+ */
 export function telefonoDigitos(telefono: string | null | undefined): string | null {
   const t = (telefono ?? '').trim()
-  return /^\d{7,15}$/.test(t) ? t : null
+  if (!/^[+\d\s().-]+$/.test(t)) return null
+  let d = t.replace(/\D/g, '')
+  if (/^3\d{9}$/.test(d)) d = `57${d}`
+  return /^\d{7,15}$/.test(d) ? d : null
 }
 
 /** 573001234567 -> "300 123 4567" para leer en la tarjeta. */
@@ -180,4 +187,53 @@ export function cuandoEs(iso: string, ahora: Date = new Date()): string {
   if (dia === sumarDias(hoy, 1)) return `mañana, ${hora}`
   if (dia === sumarDias(hoy, -1)) return `ayer, ${hora}`
   return `el ${DIAS[p.diaSemana]} ${p.dia} de ${MESES[p.mes - 1]}, ${hora}`
+}
+
+/** Agrega el punto final solo si no lo tiene ("6:21 p. m." no lleva otro). */
+export function conPunto(texto: string): string {
+  return /[.!?]$/.test(texto.trim()) ? texto.trim() : `${texto.trim()}.`
+}
+
+/** "las 2:00 p. m." / "la 1:30 p. m." / "ayer a las 2:00 p. m." / "el sábado 20 de Diciembre a las 2:00 p. m." */
+export function horaProgramadaCorta(iso: string, ahora: Date = new Date()): string {
+  const p = partesBogota(iso)
+  const h12 = p.hora % 12 === 0 ? 12 : p.hora % 12
+  const hora = `${h12 === 1 ? 'la' : 'las'} ${horaCorta(iso)}`
+  const dia = fechaIsoBogota(iso)
+  const hoy = hoyBogota(ahora)
+  if (dia === hoy) return hora
+  if (dia === sumarDias(hoy, -1)) return `ayer a ${hora}`
+  if (dia === sumarDias(hoy, 1)) return `mañana a ${hora}`
+  return `el ${DIAS[p.diaSemana]} ${p.dia} de ${MESES[p.mes - 1]} a ${hora}`
+}
+
+export type LecturaPesos = { valor: number; error?: undefined } | { valor?: undefined; error: string }
+
+/**
+ * Lee un valor en pesos como lo escribiría cualquiera: "5000", "5.000", "5,000",
+ * "5000.00", "5000,00", "$ 5.000" y "5 mil" son 5.000. Un ",00" o ".50" al final
+ * son centavos y se descartan (antes "5000.00" quedaba en 500.000).
+ */
+export function leerPesos(texto: string): LecturaPesos {
+  let t = texto.trim().toLowerCase().replace(/\$|cop|pesos/g, '').replace(/\s+/g, '')
+  if (!t) return { error: 'Escriban cuánto vale el domicilio.' }
+  if (t.includes('-')) return { error: 'El valor no puede ser negativo. Escriban solo el número, por ejemplo 5000.' }
+  let multiplicar = 1
+  if (/(mil|k)$/.test(t)) {
+    multiplicar = 1000
+    t = t.replace(/(mil|k)$/, '')
+  }
+  if (multiplicar === 1) t = t.replace(/[.,]\d{1,2}$/, '')
+  else t = t.replace(',', '.')
+  const limpio = multiplicar === 1 ? t.replace(/[.,]/g, '') : t
+  if (!limpio || !(multiplicar === 1 ? /^\d+$/ : /^\d+(\.\d+)?$/).test(limpio)) {
+    return { error: 'Escriban solo el número, por ejemplo 5000.' }
+  }
+  const valor = Math.round(Number(limpio) * multiplicar)
+  if (!Number.isFinite(valor)) return { error: 'Escriban solo el número, por ejemplo 5000.' }
+  if (valor > 0 && valor < 100) {
+    return { error: `Ese valor es muy bajo. Si es ${pesos(valor * 1000)}, escríbanlo completo: ${valor * 1000}.` }
+  }
+  if (valor >= 100 && valor < 1000) return { error: 'Ese valor es muy bajo para un domicilio. Revísenlo.' }
+  return { valor }
 }

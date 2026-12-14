@@ -1,20 +1,25 @@
 /* ---------------- Tarjeta: comanda de papel ----------------
-   Orden de lectura: número y cliente (lo más grande), cuánto lleva, cómo se
-   entrega, lo que pidieron (grande), bloque secundario y, abajo y a lo ancho,
-   el siguiente paso. */
+   Compacta en todos los anchos: número, nombre y entrega; cuánto lleva; alertas de
+   una línea; lo que pidieron (grande); "Ver dirección, teléfono y pago" y, abajo y a
+   lo ancho, el siguiente paso con el número del pedido adentro. Lo demás (dirección,
+   teléfono, dinero, pago, notas, aviso del bot, "Más opciones") va en el detalle.
+
+   Pesos: 800 solo en número, nombre, cantidades y botones; 700 en líneas y rótulos;
+   400 en el detalle. */
 
 .tarjeta {
   position: relative;
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.6rem;
   --pad-x: 1rem;
-  padding: 0.95rem var(--pad-x) 1.1rem;
+  padding: 0.85rem var(--pad-x) 1rem;
   background: var(--papel);
   border-radius: 16px 16px 4px 4px;
   box-shadow: var(--sombra-papel);
-  scroll-margin: 7rem 1rem 1rem;
+  scroll-margin: 7rem 1rem calc(var(--alto-avisos, 0px) + 1rem);
+  container-type: inline-size;
 }
 
 /* Borde de comanda recién arrancada del talonario. */
@@ -68,14 +73,32 @@
   display: none;
 }
 
-/* Franja de arriba: "Pedido nuevo" o "Hay que confirmar con el cliente". */
+/* Recién entregada: 5 minutos en gris, con "No se entregó todavía". */
+.tarjeta-entregada {
+  background: #efe9df;
+  box-shadow: inset 0 0 0 2px #c9bba5;
+}
+
+.tarjeta-entregada::after {
+  display: none;
+}
+
+/* Los 3 s después del toque: la tarjeta se queda y dice a dónde pasó. */
+.tarjeta-con-resultado {
+  box-shadow:
+    0 0 0 4px var(--verde),
+    var(--sombra-papel);
+}
+
+/* Franja de arriba: "Pedido nuevo", la pregunta de Por confirmar o "Entregado".
+   Es texto, no botón: sin borde de botón y en peso de rótulo. */
 .franja {
-  margin: -0.95rem calc(-1 * var(--pad-x)) 0;
-  padding: 0.55rem var(--pad-x);
+  margin: -0.85rem calc(-1 * var(--pad-x)) 0;
+  padding: 0.5rem var(--pad-x);
   border-radius: 16px 16px 0 0;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.15rem;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .franja-nuevo {
@@ -83,38 +106,28 @@
   color: #fff;
 }
 
+/* café sobre dorado claro: 9,01 */
 .franja-confirmar {
   background: var(--dorado-claro);
   color: var(--cafe);
   border-bottom: 3px solid var(--dorado);
 }
 
-.tarjeta-cabeza {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.9rem;
+/* blanco sobre café suave: 9,3 */
+.franja-entregado {
+  background: var(--cafe-suave);
+  color: #fff;
 }
 
-/* En las columnas (pantallas anchas) el número y el nombre quedan pegados arriba
-   mientras se recorre una tarjeta larga: el botón de abajo nunca queda sin dueño. */
-@media (min-width: 900px) {
-  .tarjeta-cabeza {
-    position: sticky;
-    top: -1rem;
-    z-index: 2;
-    margin: -0.3rem calc(-1 * var(--pad-x)) 0;
-    padding: 0.3rem var(--pad-x) 0.35rem;
-    background: var(--papel);
-    border-bottom: 2px solid transparent;
-  }
-
-  .tarjeta-cancelada .tarjeta-cabeza {
-    background: #f4ede3;
-  }
+/* Número a la izquierda; nombre y forma de entrega a la derecha, en la misma fila. */
+.tarjeta-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
 }
 
 .tarjeta-numero {
+  flex: none;
   display: flex;
   flex-direction: column;
   font-size: 2.9rem;
@@ -127,54 +140,108 @@
 .tarjeta-numeral {
   font-size: 1rem;
   letter-spacing: 0;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--cafe-suave);
 }
 
 .tarjeta-sin-numero {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   letter-spacing: 0;
   line-height: 1.1;
   background: var(--rojo-alerta);
   color: #fff;
   padding: 0.5rem 0.7rem;
   border-radius: 10px;
+  max-width: 7.5em;
 }
 
-.tarjeta-cliente {
+.tarjeta-quien {
   flex: 1 1 8rem;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+/* Los nombres no se parten a mitad de palabra; si son larguísimos, máximo 3 renglones. */
+.tarjeta-cliente {
+  max-width: 100%;
   font-size: 1.75rem;
   font-weight: 800;
   line-height: 1.12;
-  overflow-wrap: break-word;
-  padding-bottom: 0.15rem;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-/* Tiempo en palabras */
+/* Tarjeta angosta (tableta horizontal): el número arriba y el nombre debajo, a todo el ancho. */
+@container (max-width: 300px) {
+  .tarjeta-cabeza {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tarjeta-quien {
+    flex-basis: auto;
+    width: 100%;
+  }
+}
+
+/* ---- Cuánto lleva: color + ícono + palabra ----
+   Relleno sólido = tiempo; contorno = forma de entrega. */
+
+.insignias {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
 
 .tiempo {
-  padding: 0.35rem 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
   border-radius: 10px;
-  font-weight: 800;
-  font-size: 1.2rem;
+  font-weight: 700;
+  font-size: 1.1rem;
   line-height: 1.25;
 }
 
+.tiempo svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: none;
+}
+
+.tiempo strong {
+  font-weight: 800;
+}
+
+/* verde texto sobre verde pálido: 8,93 (L* 94) */
 .tiempo-verde {
-  background: var(--verde);
-  color: #fff;
+  background: #e6f2e4;
+  color: #154a24;
+  box-shadow: inset 0 0 0 2px #154a24;
 }
 
+/* café sobre ámbar: 7,21 (L* 74) */
 .tiempo-ambar {
-  background: var(--ambar);
-  color: #fff;
+  background: #f2a900;
+  color: #3b2416;
 }
 
+/* blanco sobre rojo alerta: 8,18 (L* 34), con borde café */
 .tiempo-rojo {
-  background: var(--rojo-alerta);
+  background: #9b1b1b;
   color: #fff;
+  border: 3px solid #3b2416;
   animation: tiempo-rojo 1.2s ease-in-out infinite;
 }
 
@@ -198,7 +265,7 @@
 .estado-final {
   padding: 0.35rem 0.85rem;
   border-radius: 10px;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.2rem;
 }
 
@@ -212,23 +279,16 @@
   color: var(--rojo-texto);
 }
 
-/* Cómo se entrega */
-
-.insignias {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
+/* Forma de entrega: a contorno. */
 
 .insignia {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.35rem 0.8rem;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
   border-radius: 10px;
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -238,15 +298,18 @@
   flex: none;
 }
 
+/* rojo sobre papel: 8,45 */
 .insignia-domicilio {
-  background: var(--rojo);
-  color: #fff;
+  background: var(--papel);
+  color: var(--rojo);
+  box-shadow: inset 0 0 0 2px var(--rojo);
 }
 
+/* café sobre papel: 14,25 */
 .insignia-punto {
-  background: var(--dorado-claro);
+  background: var(--papel);
   color: var(--cafe);
-  box-shadow: inset 0 0 0 2px var(--dorado);
+  box-shadow: inset 0 0 0 2px var(--cafe);
 }
 
 .insignia-camino {
@@ -254,37 +317,28 @@
   color: var(--verde-texto);
 }
 
-.programado {
+/* ---- Alertas de una línea (siempre visibles) ---- */
+
+.alertas {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 800;
-  font-size: 1.2rem;
-  color: var(--ambar-texto);
+  flex-direction: column;
+  gap: 0.4rem;
 }
-
-.programado svg {
-  width: 1.5rem;
-  height: 1.5rem;
-  flex: none;
-}
-
-/* Alertas de hoja */
 
 .alerta {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.7rem 0.85rem;
-  border-radius: 12px;
-  font-weight: 800;
-  font-size: 1.2rem;
+  gap: 0.55rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 1.15rem;
   line-height: 1.25;
 }
 
 .alerta svg {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.45rem;
+  height: 1.45rem;
   flex: none;
 }
 
@@ -299,13 +353,38 @@
   box-shadow: inset 0 0 0 2px var(--dorado);
 }
 
-/* Lo que pidieron: grande */
+.alerta-palida {
+  background: var(--rojo-palido);
+  color: var(--rojo-texto);
+}
+
+/* "No quedó anotado… Llamen al cliente" con el botón Llamar al lado. */
+.alerta-con-boton {
+  flex-wrap: wrap;
+  padding-block: 0.6rem;
+}
+
+.alerta-con-boton > span {
+  flex: 1 1 12rem;
+}
+
+.alerta-con-boton .boton-en-alerta {
+  flex: none;
+  margin-left: auto;
+  border-color: #fff;
+}
+
+.sin-partir {
+  white-space: nowrap;
+}
+
+/* ---- Lo que pidieron: grande ---- */
 
 .lineas {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.7rem 0;
+  gap: 0.4rem;
+  padding: 0.5rem 0;
   border-top: 2px dashed var(--borde-fuerte);
   border-bottom: 2px dashed var(--borde-fuerte);
 }
@@ -331,11 +410,17 @@
   overflow-wrap: break-word;
 }
 
+/* "(2 paquetes de 10)": café suave sobre papel, 9,3 */
+.linea-paquete {
+  font-weight: 700;
+  color: var(--cafe-suave);
+}
+
 .linea-nota {
   display: block;
-  margin-top: 0.15rem;
-  font-size: 1.1rem;
-  font-weight: 800;
+  margin-top: 0.1rem;
+  font-size: 1.15rem;
+  font-weight: 700;
   color: var(--ambar-texto);
 }
 
@@ -344,9 +429,18 @@
   white-space: pre-line;
 }
 
-/* Bloque secundario: teléfono, dirección, pago y notas (nada por debajo de 18 px) */
+/* ---- "Ver dirección, teléfono y pago" ---- */
 
-.secundario {
+.boton-detalle {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* ---- Detalle: teléfono, dirección, pago y notas (nada por debajo de 18 px) ---- */
+
+.detalle {
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
@@ -354,6 +448,7 @@
   background: var(--secundario);
   border-radius: 12px;
   font-size: 1rem;
+  font-weight: 400;
 }
 
 .observaciones {
@@ -361,7 +456,7 @@
   background: var(--dorado-palido);
   border-left: 5px solid var(--dorado);
   border-radius: 4px 10px 10px 4px;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   overflow-wrap: break-word;
 }
 
@@ -369,7 +464,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.45rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--rojo);
   text-underline-offset: 4px;
   overflow-wrap: break-word;
@@ -378,7 +473,7 @@
 }
 
 .contacto-mapa {
-  font-weight: 700;
+  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -406,7 +501,7 @@
   display: inline-flex;
   align-items: flex-start;
   gap: 0.45rem;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.1rem;
   overflow-wrap: anywhere;
 }
@@ -439,13 +534,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .fila-total {
   font-size: 1.3rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .campo-domicilio {
@@ -459,7 +554,7 @@
 }
 
 .campo-domicilio label {
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.1rem;
   color: var(--ambar-texto);
 }
@@ -468,6 +563,26 @@
   min-height: 64px;
   font-size: 1.6rem;
   font-weight: 800;
+}
+
+.campo-vista {
+  font-size: 1.1rem;
+  color: var(--cafe);
+}
+
+.campo-vista strong {
+  font-size: 1.25rem;
+}
+
+.campo-confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  border-radius: 10px;
+  background: var(--dorado-palido);
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
 .campo-domicilio-botones {
@@ -480,9 +595,18 @@
   flex: 1 1 8rem;
 }
 
+.boton-guardar {
+  min-width: 11rem;
+}
+
 .pago-forma {
+  font-size: 1.1rem;
+}
+
+.pago-pregunta {
   font-weight: 700;
   font-size: 1.1rem;
+  margin-bottom: -0.2rem;
 }
 
 .selector-pago {
@@ -509,23 +633,30 @@
   font-size: 1.1rem;
 }
 
+.selector-pago-opcion:not(.activa):active {
+  background: #e5d6bf;
+}
+
 .selector-pago-opcion svg {
   width: 1.25rem;
   height: 1.25rem;
 }
 
+/* blanco sobre #6A3A00: 9,47 (frente al riel, 7,53) */
 .selector-pago-opcion.activa.es-pendiente {
-  background: var(--dorado-palido);
-  color: var(--ambar-texto);
-  box-shadow: inset 0 0 0 3px var(--dorado);
-}
-
-.selector-pago-opcion.activa.es-pagado {
-  background: var(--verde);
+  background: #6a3a00;
   color: #fff;
+  box-shadow: none;
 }
 
-/* Aviso al cliente por WhatsApp */
+/* verde texto sobre verde pálido: 8,93, con contorno */
+.selector-pago-opcion.activa.es-pagado {
+  background: #e6f2e4;
+  color: #154a24;
+  box-shadow: inset 0 0 0 3px #154a24;
+}
+
+/* Aviso al cliente por WhatsApp (mensaje completo, en el detalle) */
 
 .aviso-bot {
   display: flex;
@@ -534,7 +665,7 @@
   padding: 0.55rem 0.7rem;
   border-radius: 10px;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 400;
   background: #efe4d2;
   color: var(--cafe);
   overflow-wrap: break-word;
@@ -568,10 +699,15 @@
   color: var(--ambar-texto);
 }
 
-/* El siguiente paso: siempre abajo y a lo ancho */
+.boton-mas {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.05rem;
+}
 
-/* Pie de la comanda: queda pegado abajo de lo visible mientras la tarjeta esté
-   en pantalla, así el botón siempre aparece en el mismo lugar. */
+/* ---- El siguiente paso: siempre abajo y a lo ancho ----
+   Pie de la comanda: queda pegado abajo de lo visible mientras la tarjeta esté en
+   pantalla (por si el detalle está abierto). El número va dentro del botón. */
 .tarjeta-acciones {
   position: sticky;
   bottom: 0;
@@ -579,12 +715,17 @@
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  margin: 0 calc(-1 * var(--pad-x)) -1.1rem;
-  padding: 0.75rem var(--pad-x) 1rem;
+  margin: 0 calc(-1 * var(--pad-x)) -1rem;
+  padding: 0.45rem var(--pad-x) 0.7rem;
   background: var(--papel);
   border-top: 2px dashed var(--borde);
   border-radius: 0 0 4px 4px;
   container-type: scroll-state;
+}
+
+/* Sí y No, separados para no tocar el que no es. */
+.tarjeta-acciones:has(.boton-peligro) {
+  gap: 1.5rem;
 }
 
 @container scroll-state(stuck: bottom) {
@@ -597,15 +738,43 @@
   background: #f4ede3;
 }
 
-.boton-mas {
-  width: 100%;
-  min-height: 52px;
-  font-size: 1.05rem;
-  margin-top: auto;
+.tarjeta-entregada .tarjeta-acciones {
+  background: #efe9df;
+}
+
+/* "Ya lo vi │ 912" */
+.paso-numero {
+  margin-left: 0.6rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid currentColor;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lo que pasó con el toque, en grande, en el lugar del botón (verde texto: 8,93). */
+.resultado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: var(--paso);
+  padding: 0.4rem 0.8rem;
+  border-radius: 14px;
+  background: var(--verde-palido);
+  color: var(--verde-texto);
+  box-shadow: inset 0 0 0 3px var(--verde-texto);
+  font-weight: 800;
+  font-size: max(22px, 1.3rem);
+  text-align: center;
+}
+
+.resultado svg {
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
 }
 
 /* Tableta horizontal y portátil pequeño: tres columnas angostas. Se aprieta el
-   relleno, no la letra (nada baja de 18 px). */
+   relleno, no la letra (nada baja de 20 px en lo principal). */
 @media (min-width: 900px) and (max-width: 1279px) {
   .tarjeta {
     --pad-x: 0.75rem;
@@ -615,11 +784,46 @@
     font-size: 2.5rem;
   }
 
+  /* "Comercializadora" cabe entera en 276 px. */
+  .tarjeta-cliente {
+    font-size: 1.55rem;
+  }
+
   .tiempo,
   .insignia,
   .estado-final {
-    font-size: 1.05rem;
     padding-inline: 0.6rem;
+  }
+}
+
+/* Pantalla grande (TV): se lee a 3 m. */
+@media (min-width: 1600px) {
+  .linea,
+  .linea-cantidad {
+    font-size: 1.75rem;
+  }
+
+  .boton-paso {
+    font-size: 1.6rem;
+    min-height: 4.2rem;
+  }
+
+  .resultado {
+    font-size: 1.6rem;
+    min-height: 4.2rem;
+  }
+
+  .tiempo,
+  .insignia {
+    font-size: 1.5rem;
+  }
+
+  .tarjeta-cliente {
+    font-size: 2rem;
+  }
+
+  .tarjeta-numero {
+    font-size: 3.2rem;
   }
 }
 

@@ -1,10 +1,14 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect } from 'react'
-import { Bike, CalendarClock, Eye, PhoneCall, Store } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { AlertTriangle, Bike, CalendarClock, Eye, PhoneCall, Store, X } from 'lucide-react'
 import { AVISO_GRANDE_MS } from '../config'
-import { cuandoEs } from '../lib/formato'
-import { lineasDe } from '../lib/habla'
+import { tomarToque } from '../lib/bloqueo'
+import { cuandoEs, horaProgramadaCorta } from '../lib/formato'
+import { lineasDe, programadoVencido, textoLinea } from '../lib/habla'
 import type { Pedido } from '../tipos'
+
+/** Máximo de productos en el aviso; el resto va como "y 2 más". */
+const MAX_LINEAS = 3
 
 /** Marco dorado con la silueta del cartel del logo (esquinas cóncavas y remates en punta). */
 function Marco() {
@@ -13,9 +17,10 @@ function Marco() {
   return (
     <svg className="aviso-marco" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden>
       <defs>
+        {/* Rojo hondo a más hondo: el texto blanco queda en 11,4:1 y el número dorado en 7,1:1. */}
         <radialGradient id="marco-fondo" cx="50%" cy="42%" r="70%">
-          <stop offset="0%" stopColor="#A52E3B" />
-          <stop offset="100%" stopColor="#6E1A24" />
+          <stop offset="0%" stopColor="#6E1A24" />
+          <stop offset="100%" stopColor="#4A1118" />
         </radialGradient>
       </defs>
       <path d={d} fill="url(#marco-fondo)" stroke="#D9A23A" strokeWidth="9" vectorEffect="non-scaling-stroke" />
@@ -31,15 +36,24 @@ function Marco() {
   )
 }
 
-function Contenido({ p, restantes, alRecibir }: { p: Pedido; restantes: number; alRecibir: () => void }) {
+function Contenido({
+  p,
+  restantes,
+  alRecibir,
+  alCerrar,
+}: {
+  p: Pedido
+  restantes: number
+  alRecibir: () => void
+  alCerrar: () => void
+}) {
   const reducido = useReducedMotion()
   const lineas = lineasDe(p)
   const porConfirmar = p.estado === 'Por confirmar'
   const titulo = porConfirmar ? 'Llegó un pedido por confirmar' : 'Llegó un pedido nuevo'
-  const resumen = lineas
-    .slice(0, 4)
-    .map((l) => (l.cantidad ? `${l.cantidad} × ${l.nombre}` : l.nombre))
+  const resumen = lineas.slice(0, MAX_LINEAS).map(textoLinea)
   const resto = lineas.length - resumen.length
+  const vencido = programadoVencido(p)
 
   return (
     <motion.div
@@ -64,7 +78,7 @@ function Contenido({ p, restantes, alRecibir }: { p: Pedido; restantes: number; 
               {p.consecutivo}
             </>
           ) : (
-            'Pedido sin número'
+            'Pedido sin anotar'
           )}
         </motion.p>
         <p className="aviso-cliente">{p.cliente?.trim() || 'Cliente sin nombre'}</p>
@@ -73,18 +87,26 @@ function Contenido({ p, restantes, alRecibir }: { p: Pedido; restantes: number; 
             {p.tipo === 'Domicilio' ? <Bike aria-hidden /> : <Store aria-hidden />}
             {p.tipo === 'Domicilio' ? 'A domicilio' : 'Recoge en el punto'}
           </span>
-          {p.programado_para && (
-            <span className="aviso-insignia">
-              <CalendarClock aria-hidden />
-              Es para {cuandoEs(p.programado_para)}
-            </span>
-          )}
+          {p.programado_para &&
+            (vencido ? (
+              <span className="aviso-insignia aviso-insignia-alerta">
+                <AlertTriangle aria-hidden />
+                Era para {horaProgramadaCorta(p.programado_para)}, ya pasó la hora
+              </span>
+            ) : (
+              <span className="aviso-insignia">
+                <CalendarClock aria-hidden />
+                Es para {cuandoEs(p.programado_para)}
+              </span>
+            ))}
         </div>
-        {porConfirmar && <p className="aviso-alerta aviso-alerta-dorada">Hay que confirmar con el cliente</p>}
+        {porConfirmar && (
+          <p className="aviso-nota aviso-nota-dorada">¿Lo podemos hacer? Toquen Sí o No. Al cliente le llega la respuesta por WhatsApp.</p>
+        )}
         {p.consecutivo == null && (
-          <p className="aviso-alerta">
+          <p className="aviso-nota">
             <PhoneCall aria-hidden />
-            No quedó en la hoja: llama al cliente
+            Este pedido no quedó anotado. Llamen al cliente para confirmarlo.
           </p>
         )}
         {resumen.length > 0 && (
@@ -95,28 +117,33 @@ function Contenido({ p, restantes, alRecibir }: { p: Pedido; restantes: number; 
             {resto > 0 && <li>y {resto} más</li>}
           </ul>
         )}
-        {!p.recibido_en && (
-          <button
-            className="boton boton-dorado boton-enorme"
-            onClick={(e) => {
-              e.stopPropagation()
-              alRecibir()
-            }}
-          >
-            <Eye aria-hidden />
-            Ya lo vi
+        <div className="aviso-botones">
+          {!p.recibido_en && (
+            <button className="boton boton-dorado boton-enorme" onClick={alRecibir}>
+              <Eye aria-hidden />
+              Ya lo vi
+            </button>
+          )}
+          <button className="boton aviso-cerrar" onClick={alCerrar}>
+            <X aria-hidden />
+            Cerrar
           </button>
+        </div>
+        {restantes > 0 && (
+          <p className="aviso-pie">
+            Después de este hay {restantes} {restantes === 1 ? 'pedido nuevo más' : 'pedidos nuevos más'}.
+          </p>
         )}
-        <p className="aviso-pie">
-          {restantes > 0 ? `Después de este hay ${restantes} ${restantes === 1 ? 'pedido nuevo más' : 'pedidos nuevos más'}. ` : ''}
-          Toca en cualquier parte para cerrar este aviso.
-        </p>
       </div>
     </motion.div>
   )
 }
 
-/** Aviso a pantalla completa cuando llega un pedido. Se cierra solo o con un toque. */
+/**
+ * Aviso a pantalla completa cuando llega un pedido. "Ya lo vi" lo marca como visto;
+ * "Cerrar" solo lo cierra. Se cierra solo a los 15 s y vuelve con cada repetición
+ * de la voz mientras el pedido siga sin ver. Va por encima de cualquier ventana.
+ */
 export function AvisoNuevoPedido({
   pedido,
   restantes,
@@ -125,23 +152,37 @@ export function AvisoNuevoPedido({
 }: {
   pedido: Pedido | undefined
   restantes: number
-  alCerrar: (p: Pedido) => void
+  /** `mirar` es false cuando se cerró solo (no se mueve el tablero). */
+  alCerrar: (p: Pedido, mirar?: boolean) => void
   alRecibir: (p: Pedido) => void
 }) {
   const reducido = useReducedMotion()
+  // El temporizador depende solo del pedido que se muestra: los cambios de otros
+  // pedidos (o de este mismo) no lo reinician.
+  const pedidoRef = useRef(pedido)
+  pedidoRef.current = pedido
+  const alCerrarRef = useRef(alCerrar)
+  alCerrarRef.current = alCerrar
+  const id = pedido?.id
 
   useEffect(() => {
-    if (!pedido) return
-    const t = setTimeout(() => alCerrar(pedido), AVISO_GRANDE_MS)
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') alCerrar(pedido)
+    if (id == null) return
+    const cerrar = (mirar: boolean) => {
+      if (pedidoRef.current) alCerrarRef.current(pedidoRef.current, mirar)
     }
-    window.addEventListener('keydown', tecla)
+    const t = setTimeout(() => cerrar(false), AVISO_GRANDE_MS)
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        cerrar(true)
+      }
+    }
+    window.addEventListener('keydown', tecla, true)
     return () => {
       clearTimeout(t)
-      window.removeEventListener('keydown', tecla)
+      window.removeEventListener('keydown', tecla, true)
     }
-  }, [pedido, alCerrar])
+  }, [id])
 
   return (
     <AnimatePresence>
@@ -151,12 +192,11 @@ export function AvisoNuevoPedido({
           className={`aviso-grande ${pedido.estado === 'Por confirmar' ? 'aviso-grande-dorado' : ''}`}
           role="alertdialog"
           aria-modal="true"
-          aria-label={`Nuevo pedido ${pedido.consecutivo ?? 'sin número'}`}
+          aria-label={`Nuevo pedido ${pedido.consecutivo ?? 'sin anotar'}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.25 } }}
           transition={{ duration: 0.2 }}
-          onClick={() => alCerrar(pedido)}
         >
           {!reducido && (
             <div className="aviso-ondas" aria-hidden>
@@ -169,7 +209,12 @@ export function AvisoNuevoPedido({
             p={pedido}
             restantes={restantes}
             alRecibir={() => {
+              if (!tomarToque()) return
               alRecibir(pedido)
+              alCerrar(pedido)
+            }}
+            alCerrar={() => {
+              if (!tomarToque()) return
               alCerrar(pedido)
             }}
           />

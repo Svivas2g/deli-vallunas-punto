@@ -1,15 +1,18 @@
 import { motion } from 'motion/react'
 import { useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
+import { AlertTriangle, Loader2 } from 'lucide-react'
 
 /** Ingreso: un solo campo, la clave del punto (el usuario va fijo en la configuración). */
 export function Ingreso({
   alIngresar,
   alTocar,
+  perdida,
 }: {
   alIngresar: (clave: string) => Promise<string | null>
   /** El toque de "Entrar" sirve también para prender el sonido y la pantalla completa. */
   alTocar: () => void
+  /** La sesión se cerró sola, sin que nadie tocara "Salir". */
+  perdida?: boolean
 }) {
   const [clave, setClave] = useState('')
   const [ver, setVer] = useState(false)
@@ -31,7 +34,16 @@ export function Ingreso({
   }
 
   return (
-    <main className="ingreso">
+    <main className={`ingreso ${perdida ? 'ingreso-perdida' : ''}`}>
+      {perdida && (
+        <div className="franja-perdida" role="alert">
+          <AlertTriangle aria-hidden />
+          <p>
+            <strong>Se cerró la pantalla de pedidos.</strong> Nadie tocó «Salir»: la sesión se venció o se cerró. Mientras no
+            escriban la clave, aquí no llegan los pedidos nuevos.
+          </p>
+        </div>
+      )}
       <motion.div
         className="ingreso-caja"
         initial={{ opacity: 0, y: 20 }}

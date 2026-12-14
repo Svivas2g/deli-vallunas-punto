@@ -12,6 +12,25 @@ function esMasNuevo(a: Pedido, b: Pedido): boolean {
 
 export type EstadoConexion = 'en-linea' | 'reconectando' | 'sin-conexion'
 
+/** Resultado de un cambio: guardado, otro equipo ya lo había cambiado, o falló. */
+export type Resultado = 'ok' | 'conflicto' | 'error'
+
+/** Lo que el pedido tenía cuando se tocó: el cambio solo se aplica si sigue igual. */
+export type Esperado = Partial<Pick<Pedido, 'estado' | 'valor_domicilio' | 'estado_domicilio' | 'estado_pago' | 'recibido_en'>>
+
+export interface AvisosPedidos {
+  alFallar: (mensaje: string) => void
+  /** Otro equipo cambió el pedido antes: no se tocó nada y ya se trajo lo nuevo. */
+  alConflicto: (mensaje: string) => void
+  /** La base rechazó la sesión (401 o permiso denegado). */
+  alSesionRechazada: () => void
+}
+
+/** Error de sesión: token vencido o borrado, o permiso denegado por RLS. */
+function esErrorDeSesion(status: number | undefined, mensaje: string): boolean {
+  return status === 401 || /jwt|permission denied|not authorized|invalid claim/i.test(mensaje)
+}
+
 type EstadoCanal = 'conectando' | 'suscrito' | 'caido'
 
 /** Ajusta el total cuando cambia el domicilio (en la base es una columna generada). */
@@ -24,7 +43,7 @@ function conTotal(p: Pedido): Pedido {
  * cada 60 s como red de seguridad, recarga al reconectar, y cambios optimistas con
  * reversa si la base los rechaza.
  */
-export function usePedidos(activo: boolean, alFallar: (mensaje: string) => void) {
+export function usePedidos(activo: boolean, avisos: AvisosPedidos) {
   const [mapa, setMapaEstado] = useState<Map<number, Pedido>>(() => new Map())
   // Copia síncrona del mapa: los cambios optimistas necesitan leer el valor actual
   // sin esperar al siguiente render.
@@ -45,8 +64,8 @@ export function usePedidos(activo: boolean, alFallar: (mensaje: string) => void)
   // de cualquier recarga para que la tarjeta no "salte" hacia atrás.
   const enVuelo = useRef(new Map<number, CambioPedido>())
   const cargando = useRef(false)
-  const alFallarRef = useRef(alFallar)
-  alFallarRef.current = alFallar
+  const avisosRef = useRef(avisos)
+  avisosRef.current = avisos
 
   const recargar = useCallback(async () => {
     if (cargando.current) return
@@ -54,13 +73,16 @@ export function usePedidos(activo: boolean, alFallar: (mensaje: string) => void)
     try {
       const ayer = sumarDias(hoyBogota(), -1)
       const ahora = new Date().toISOString()
-      const { data, error } = await supabase
+      const { data, error, status } = await supabase
         .from('pedidos')
         .select('*')
         .or(`fecha.gte.${ayer},estado.not.in.(Entregado,Cancelado),programado_para.gte.${ahora}`)
         .order('creado_en', { ascending: true })
         .limit(1000)
-      if (error) throw error
+      if (error) {
+        if (esErrorDeSesion(status, error.message)) avisosRef.current.alSesionRechazada()
+        throw error
+      }
       setMapa((m) => {
         const nuevo = new Map<number, Pedido>()
         for (const fila of (data ?? []) as Pedido[]) {
@@ -158,11 +180,25 @@ export function usePedidos(activo: boolean, alFallar: (mensaje: string) => void)
     }
   }, [activo, recargar])
 
-  /** Cambio optimista: se ve de una; si la base lo rechaza, se devuelve y se avisa. */
+  /** Trae una sola fila de la base (después de un conflicto). */
+  const traerUno = useCallback(
+    async (id: number) => {
+      const { data } = await supabase.from('pedidos').select('*').eq('id', id).maybeSingle()
+      if (data) aplicarFila(data as Pedido)
+    },
+    [aplicarFila],
+  )
+
+  /**
+   * Cambio optimista y condicionado: se ve de una, pero en la base solo se aplica si
+   * el pedido sigue como estaba cuando se tocó (`esperado`). Si otro equipo ya lo
+   * cambió, la base no devuelve ninguna fila: se deshace lo optimista, se trae el
+   * pedido como quedó y se avisa. Si la base lo rechaza, se devuelve y se avisa.
+   */
   const actualizar = useCallback(
-    async (id: number, cambios: CambioPedido): Promise<boolean> => {
+    async (id: number, cambios: CambioPedido, esperado: Esperado = {}): Promise<Resultado> => {
       const previo = mapaRef.current.get(id)
-      if (!previo) return false
+      if (!previo) return 'error'
       const parche: CambioPedido = { ...cambios }
       // Cualquier cambio de estado hecho desde la pantalla cuenta como recibido
       // (va en el mismo UPDATE).
@@ -178,10 +214,7 @@ export function usePedidos(activo: boolean, alFallar: (mensaje: string) => void)
         return nuevo
       })
 
-      const { data, error } = await supabase.from('pedidos').update(parche).eq('id', id).select().single()
-      enVuelo.current.delete(id)
-
-      if (error || !data) {
+      const revertir = () =>
         setMapa((m) => {
           const actual = m.get(id)
           if (!actual) return m
@@ -193,19 +226,41 @@ export function usePedidos(activo: boolean, alFallar: (mensaje: string) => void)
           nuevo.set(id, conTotal(revertido))
           return nuevo
         })
-        const motivo = error?.message ?? 'la base no devolvió el pedido'
+
+      let consulta = supabase.from('pedidos').update(parche).eq('id', id)
+      for (const [clave, valor] of Object.entries(esperado)) {
+        consulta = valor === null ? consulta.is(clave, null) : consulta.eq(clave, valor as string | number)
+      }
+      const { data, error, status } = await consulta.select()
+      enVuelo.current.delete(id)
+
+      if (error) {
+        revertir()
+        const motivo = error.message ?? ''
         console.warn('No se guardó el cambio:', motivo)
-        alFallarRef.current(
+        if (esErrorDeSesion(status, motivo)) {
+          avisosRef.current.alSesionRechazada()
+          return 'error'
+        }
+        avisosRef.current.alFallar(
           /fetch|network/i.test(motivo)
             ? 'No se guardó: no hay internet. El pedido quedó como estaba. Intenta otra vez cuando vuelva.'
             : 'No se guardó el cambio. El pedido quedó como estaba. Intenta otra vez.',
         )
-        return false
+        return 'error'
       }
-      aplicarFila(data as Pedido)
-      return true
+      const fila = (data as Pedido[] | null)?.[0]
+      if (!fila) {
+        // Nadie le ganó a la base: otro equipo ya lo había cambiado.
+        revertir()
+        avisosRef.current.alConflicto('Otro equipo ya cambió este pedido. Ya está actualizado.')
+        await traerUno(id)
+        return 'conflicto'
+      }
+      aplicarFila(fila)
+      return 'ok'
     },
-    [aplicarFila, setMapa],
+    [aplicarFila, setMapa, traerUno],
   )
 
   const pedidos = useMemo(() => [...mapa.values()], [mapa])

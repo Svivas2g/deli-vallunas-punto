@@ -1,6 +1,7 @@
-// Textos que la pantalla dice en voz alta. Se escriben como los diría una persona
-// del punto: números en letras, sin "x10" ni "tamaño social", horas a la colombiana
-// ("a las 2 y media de la tarde").
+// Textos que la pantalla dice en voz alta, y cómo se muestran las líneas del pedido.
+// Se escriben como los diría una persona del punto: números en letras, sin "x10",
+// horas a la colombiana ("a las 2 y media de la tarde"). La pantalla y la voz usan
+// la misma cifra: "Empanadas tamaño social x10" con cantidad 2 son 20 empanadas.
 
 import type { LineaPedido, Pedido } from '../tipos'
 import { DIAS, MESES, fechaIsoBogota, hoyBogota, partesBogota, sumarDias } from './formato'
@@ -42,14 +43,45 @@ export function numeroALetras(n: number): string {
 
 const PATRON_PAQUETE = /\s*\bx\s?(\d+)\b/i
 
-/** "Empanadas tamaño social x10" -> "empanadas" (para decirlo, no para mostrarlo). */
+/** "Empanadas tamaño social x10" -> "empanadas tamaño social" (para decirlo). */
 function nombreHablado(nombre: string): string {
+  return nombre.replace(PATRON_PAQUETE, '').replace(/\s{2,}/g, ' ').trim().toLowerCase()
+}
+
+/** Minúscula inicial solo en nombres comunes ("Papas rellenas"), no en marcas ("Coca-Cola"). */
+function minusculaInicial(nombre: string): string {
+  if (/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]/.test(nombre) && !/[A-ZÁÉÍÓÚÑ]/.test(nombre.slice(1))) {
+    return nombre.charAt(0).toLowerCase() + nombre.slice(1)
+  }
   return nombre
-    .replace(PATRON_PAQUETE, '')
-    .replace(/\btama[ñn]o\s+social\b/gi, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim()
-    .toLowerCase()
+}
+
+export interface LineaVisible {
+  /** Unidades que hay que preparar (paquetes por su tamaño). Null si la línea no trae cantidad. */
+  cantidad: number | null
+  nombre: string
+  /** "(2 paquetes de 10)" cuando el producto viene por paquete. */
+  paquete: string | null
+  nota: string | null
+}
+
+/** "Empanadas tamaño social x10" con cantidad 2 -> 20 · "empanadas tamaño social" · "(2 paquetes de 10)". */
+export function lineaVisible(l: LineaPedido): LineaVisible {
+  const nota = l.nota?.trim() || null
+  if (!l.cantidad) return { cantidad: null, nombre: l.nombre, paquete: null, nota }
+  const m = l.nombre.match(PATRON_PAQUETE)
+  const tamano = m ? Number(m[1]) : 1
+  const nombre = minusculaInicial(l.nombre.replace(PATRON_PAQUETE, '').replace(/\s{2,}/g, ' ').trim() || l.nombre)
+  if (tamano <= 1) return { cantidad: l.cantidad, nombre, paquete: null, nota }
+  const paquetes = l.cantidad === 1 ? '1 paquete' : `${l.cantidad} paquetes`
+  return { cantidad: l.cantidad * tamano, nombre, paquete: `(${paquetes} de ${tamano})`, nota }
+}
+
+/** "20 empanadas tamaño social (2 paquetes de 10)": una sola cifra, nunca "2 × … x10". */
+export function textoLinea(l: LineaPedido): string {
+  const v = lineaVisible(l)
+  const base = v.cantidad != null ? `${v.cantidad} ${v.nombre}` : v.nombre
+  return v.paquete ? `${base} ${v.paquete}` : base
 }
 
 /** "papas rellenas" -> "papa rellena" */
@@ -99,9 +131,13 @@ function unirConY(partes: string[]): string {
   return `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`
 }
 
-/** "sesenta empanadas y diez papas rellenas" (suma paquetes y agrupa productos iguales). */
-export function productosHablados(p: Pick<Pedido, 'lineas' | 'detalle'>, maximo = 6): string {
-  const grupos = new Map<string, { cantidad: number; notas: string[] }>()
+/**
+ * Productos en palabras, uno por parte: ["sesenta empanadas tamaño social",
+ * "cinco papas rellenas, sin ají"]. Suma paquetes y junta productos iguales solo si
+ * tienen la misma nota (2 papas sin ají y 3 normales no son "5 papas, sin ají").
+ */
+export function partesProductos(p: Pick<Pedido, 'lineas' | 'detalle'>, maximo = 6): string[] {
+  const grupos = new Map<string, { nombre: string; cantidad: number; nota: string }>()
   const sueltos: string[] = []
   for (const l of lineasDe(p)) {
     if (!l.cantidad) {
@@ -111,20 +147,29 @@ export function productosHablados(p: Pick<Pedido, 'lineas' | 'detalle'>, maximo 
     const paquete = l.nombre.match(PATRON_PAQUETE)
     const unidades = l.cantidad * (paquete ? Number(paquete[1]) : 1)
     const nombre = nombreHablado(l.nombre) || l.nombre.toLowerCase()
-    const g = grupos.get(nombre) ?? { cantidad: 0, notas: [] }
+    const nota = l.nota?.trim() ?? ''
+    const clave = `${nombre}|${nota.toLowerCase()}`
+    const g = grupos.get(clave) ?? { nombre, cantidad: 0, nota }
     g.cantidad += unidades
-    if (l.nota?.trim()) g.notas.push(l.nota.trim())
-    grupos.set(nombre, g)
+    grupos.set(clave, g)
   }
-  const partes = [...grupos.entries()].map(([nombre, g]) => {
-    const base = cantidadConNombre(g.cantidad, nombre)
-    return g.notas.length ? `${base}, ${g.notas.join(', ')}` : base
+  const partes = [...grupos.values()].map((g) => {
+    const base = cantidadConNombre(g.cantidad, g.nombre)
+    return g.nota ? `${base}, ${g.nota}` : base
   })
   partes.push(...sueltos)
-  if (!partes.length) return ''
   if (partes.length > maximo) {
     const resto = partes.length - maximo + 1
-    return `${partes.slice(0, maximo - 1).join(', ')} y ${numeroALetras(resto)} productos más`
+    return [...partes.slice(0, maximo - 1), `y ${numeroALetras(resto)} productos más`]
+  }
+  return partes
+}
+
+/** "sesenta empanadas tamaño social y diez papas rellenas" en una sola frase. */
+export function productosHablados(p: Pick<Pedido, 'lineas' | 'detalle'>, maximo = 6): string {
+  const partes = partesProductos(p, maximo)
+  if (partes.length && partes[partes.length - 1].startsWith('y ')) {
+    return `${partes.slice(0, -1).join(', ')} ${partes[partes.length - 1]}`
   }
   return unirConY(partes)
 }
@@ -162,29 +207,70 @@ function paraQuien(p: Pedido): string {
   return nombre ? `Para ${nombre}, recoge en el punto.` : 'Recoge en el punto.'
 }
 
-function numeroHablado(p: Pedido): string {
-  return p.consecutivo != null ? `Pedido número ${numeroALetras(p.consecutivo)}.` : 'Pedido sin número.'
+/** "el siete", y para los que no quedaron anotados, "otro sin anotar". */
+function cualesSon(pedidos: Pedido[]): string {
+  const numerados = pedidos.filter((p) => p.consecutivo != null).map((p) => `el ${numeroALetras(p.consecutivo!)}`)
+  const sinAnotar = pedidos.length - numerados.length
+  if (sinAnotar === 1) numerados.push(numerados.length ? 'otro sin anotar' : 'uno sin anotar')
+  else if (sinAnotar > 1) numerados.push(`${numerados.length ? 'otros ' : ''}${numeroALetras(sinAnotar)} sin anotar`)
+  return unirConY(numerados)
 }
 
+/**
+ * Los productos en frases cortas. Si son pocos y sin notas, van juntos ("Sesenta
+ * empanadas y diez papas rellenas."); si no, uno por frase, para que "sin ají" se
+ * oiga pegado a su producto y ninguna frase pase de ~15 s (Chrome corta las largas).
+ */
 function frasesProductos(p: Pedido): string[] {
-  const productos = productosHablados(p)
-  return productos ? [`${capital(productos)}.`] : []
+  const partes = partesProductos(p)
+  if (!partes.length) return []
+  const conNotas = partes.some((x) => x.includes(','))
+  if (!conNotas && partes.length <= 3) return [`${capital(unirConY(partes))}.`]
+  return partes.map((x) => `${capital(x)}.`)
+}
+
+const FRASE_POR_CONFIRMAR = 'Hay que decidir si lo podemos hacer.'
+const FRASE_SIN_ANOTAR = 'Este pedido no quedó anotado. Llamen al cliente para confirmarlo.'
+
+/** El programado ya pasó su hora (y no ha salido). */
+export function programadoVencido(p: Pedido, ahora: number = Date.now()): boolean {
+  if (!p.programado_para) return false
+  if (!['Por confirmar', 'Nuevo', 'Confirmado', 'En preparacion'].includes(p.estado)) return false
+  return new Date(p.programado_para).getTime() <= ahora
 }
 
 /**
  * Anuncio de un pedido que acaba de llegar, en frases cortas que se dicen una por
  * una. Ejemplo: "Llegó un pedido nuevo. Pedido número siete. Para Laura, a
- * domicilio. Sesenta empanadas y diez papas rellenas."
+ * domicilio. Sesenta empanadas tamaño social y diez papas rellenas."
  */
 export function anuncioNuevo(p: Pedido, ahora: Date = new Date()): string[] {
   const frases: string[] = []
   frases.push(p.estado === 'Por confirmar' ? 'Llegó un pedido por confirmar.' : 'Llegó un pedido nuevo.')
-  frases.push(numeroHablado(p))
-  if (p.programado_para) frases.push(`Es para ${diaHablado(p.programado_para, ahora)} ${horaHablada(p.programado_para)}.`)
+  if (p.consecutivo != null) frases.push(`Pedido número ${numeroALetras(p.consecutivo)}.`)
+  if (p.programado_para) {
+    const cuando = `${diaHablado(p.programado_para, ahora)} ${horaHablada(p.programado_para)}`
+    frases.push(
+      programadoVencido(p, ahora.getTime()) ? `Era para ${cuando}. Ya pasó la hora.` : `Es para ${cuando}.`,
+    )
+  }
   frases.push(paraQuien(p))
   frases.push(...frasesProductos(p))
-  if (p.consecutivo == null) frases.push('No quedó en la hoja. Llamen al cliente.')
-  if (p.estado === 'Por confirmar') frases.push('Hay que confirmar con el cliente.')
+  if (p.consecutivo == null) frases.push(FRASE_SIN_ANOTAR)
+  if (p.estado === 'Por confirmar') frases.push(FRASE_POR_CONFIRMAR)
+  return frases
+}
+
+/** Varios pedidos que llegaron juntos: un solo anuncio corto. */
+export function anuncioVarios(pedidos: Pedido[]): string[] {
+  if (pedidos.length === 1) return anuncioNuevo(pedidos[0])
+  const frases = [`Llegaron ${numeroALetras(pedidos.length)} pedidos nuevos: ${cualesSon(pedidos)}.`]
+  const porConfirmar = pedidos.filter((p) => p.estado === 'Por confirmar')
+  if (porConfirmar.length) frases.push(`Hay que decidir si podemos hacer ${cualesSon(porConfirmar)}.`)
+  const sinAnotar = pedidos.filter((p) => p.consecutivo == null).length
+  if (sinAnotar === 1) frases.push('Uno no quedó anotado: llamen al cliente para confirmarlo.')
+  else if (sinAnotar > 1) frases.push(`${capital(numeroALetras(sinAnotar))} no quedaron anotados: llamen a los clientes para confirmarlos.`)
+  frases.push('Miren la pantalla.')
   return frases
 }
 
@@ -192,28 +278,49 @@ export function anuncioNuevo(p: Pedido, ahora: Date = new Date()): string[] {
 export function anuncioPendientes(pendientes: Pedido[]): string[] {
   if (pendientes.length === 1) {
     const p = pendientes[0]
-    const cual = p.consecutivo != null ? `el pedido número ${numeroALetras(p.consecutivo)}` : 'un pedido sin número'
-    return [`Recuerden: ${cual} no se ha visto.`, paraQuien(p), 'Toquen Ya lo vi en la pantalla.']
+    const cual = p.consecutivo != null ? `el pedido número ${numeroALetras(p.consecutivo)}` : 'un pedido sin anotar'
+    return [
+      `Recuerden: ${cual} no se ha visto.`,
+      paraQuien(p),
+      p.estado === 'Por confirmar' ? FRASE_POR_CONFIRMAR : 'Toquen Ya lo vi en la pantalla.',
+    ]
   }
-  const numeros = pendientes.map((p) => (p.consecutivo != null ? numeroALetras(p.consecutivo) : 'uno sin número'))
-  return [
-    `Hay ${numeroALetras(pendientes.length)} pedidos sin ver.`,
-    `Los números ${unirConY(numeros)}.`,
-    'Toquen Ya lo vi en la pantalla.',
-  ]
+  if (pendientes.length > 3) return [`Hay ${numeroALetras(pendientes.length)} pedidos sin ver.`, 'Miren la pantalla.']
+  return [`Hay ${numeroALetras(pendientes.length)} pedidos sin ver: ${cualesSon(pendientes)}.`, 'Miren la pantalla.']
 }
 
 /** Recordatorio de un pedido programado, X minutos antes. */
 export function anuncioProgramado(p: Pedido, ahora: Date = new Date()): string[] {
   if (!p.programado_para) return []
   const faltan = Math.round((new Date(p.programado_para).getTime() - ahora.getTime()) / 60000)
-  const cual = p.consecutivo != null ? `El pedido número ${numeroALetras(p.consecutivo)}` : 'Un pedido sin número'
+  const cual = p.consecutivo != null ? `El pedido número ${numeroALetras(p.consecutivo)}` : 'Un pedido sin anotar'
   return [
     'Recordatorio.',
     `${cual} es para ${diaHablado(p.programado_para, ahora)} ${horaHablada(p.programado_para)}.`,
     faltan > 0 ? `Faltan ${numeroALetras(faltan)} ${faltan === 1 ? 'minuto' : 'minutos'}.` : 'Ya es la hora.',
     paraQuien(p),
     ...frasesProductos(p),
+  ]
+}
+
+/** Programados cuya hora ya pasó y no han salido: se dice una vez (juntos si son varios). */
+export function anuncioVencido(pedidos: Pedido[], ahora: Date = new Date()): string[] {
+  if (!pedidos.length) return []
+  if (pedidos.length > 1) {
+    return [
+      'Atención.',
+      `Hay ${numeroALetras(pedidos.length)} pedidos programados que ya pasaron su hora: ${cualesSon(pedidos)}.`,
+      'Miren la pantalla.',
+    ]
+  }
+  const p = pedidos[0]
+  if (!p.programado_para) return []
+  const cual = p.consecutivo != null ? `El pedido número ${numeroALetras(p.consecutivo)}` : 'Un pedido sin anotar'
+  return [
+    'Atención.',
+    `${cual} era para ${diaHablado(p.programado_para, ahora)} ${horaHablada(p.programado_para)}.`,
+    'Ya pasó la hora.',
+    paraQuien(p),
   ]
 }
 

@@ -68,7 +68,10 @@
   max-height: calc(100dvh - 2rem);
   display: grid;
   place-items: center;
-  padding: clamp(2.5rem, 8vh, 5rem) clamp(1.5rem, 6vw, 6rem);
+  /* La línea dorada interior queda a un 10,6 % del alto de la caja, arriba y abajo.
+     La caja nunca pasa de 100dvh - 2rem, así que con el 11,5 % de ese alto el título
+     y los botones nunca la cruzan. */
+  padding: calc((100dvh - 2rem) * 0.115) clamp(1.5rem, 6vw, 6rem);
 }
 
 .aviso-marco {
@@ -85,7 +88,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(0.3rem, 1.2vh, 0.9rem);
+  gap: clamp(0.3rem, 0.8vh, 0.9rem);
   color: #fff;
   text-align: center;
   width: 100%;
@@ -95,7 +98,7 @@
 
 .aviso-titulo {
   font-family: var(--pincel);
-  font-size: clamp(1.8rem, min(4.4vw, 6.5vh), 4.2rem);
+  font-size: clamp(1.8rem, min(4.4vw, 5vh), 4.2rem);
   line-height: 1.05;
 }
 
@@ -126,7 +129,7 @@
 /* Máximo 2 renglones. */
 .aviso-cliente {
   max-width: 100%;
-  font-size: clamp(1.6rem, min(4vw, 6vh), 3.2rem);
+  font-size: clamp(1.6rem, min(4vw, 5vh), 3.2rem);
   font-weight: 800;
   line-height: 1.1;
   overflow-wrap: anywhere;
@@ -199,17 +202,20 @@
   flex-direction: column;
   align-items: center;
   gap: 0.1rem;
-  font-size: clamp(1.1rem, min(2.2vw, 3.4vh), 1.7rem);
+  font-size: clamp(1.1rem, min(2.2vw, 3vh), 1.7rem);
   font-weight: 700;
+  line-height: 1.2;
   color: #fff4dc;
   width: min(50ch, 100%);
 }
 
+/* Un renglón en computador y TV; en celular, hasta dos, para no perder "(2 paquetes de 10)". */
 .aviso-lineas li {
   max-width: 100%;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .boton-enorme {
@@ -263,16 +269,22 @@
 
 @media (max-width: 699px) {
   .aviso-caja {
-    padding: 3.4rem 1.4rem 3.6rem;
+    padding-inline: 1.4rem;
   }
 
   .aviso-numero {
-    font-size: clamp(4rem, 13vh, 7rem);
+    font-size: clamp(3.6rem, 10vh, 7rem);
+  }
+
+  .aviso-botones {
+    width: 100%;
+    gap: 0.6rem;
   }
 
   .aviso-botones .boton {
     flex: 1 1 100%;
-    min-height: 72px;
+    min-height: 64px;
+    padding-block: 0.5rem;
   }
 }
 

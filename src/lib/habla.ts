@@ -81,7 +81,8 @@ export function lineaVisible(l: LineaPedido): LineaVisible {
 export function textoLinea(l: LineaPedido): string {
   const v = lineaVisible(l)
   const base = v.cantidad != null ? `${v.cantidad} ${v.nombre}` : v.nombre
-  return v.paquete ? `${base} ${v.paquete}` : base
+  const conPaquete = v.paquete ? `${base} ${v.paquete}` : base
+  return v.nota ? `${conPaquete}, ${v.nota}` : conPaquete
 }
 
 /** "papas rellenas" -> "papa rellena" */

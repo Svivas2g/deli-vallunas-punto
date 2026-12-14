@@ -130,6 +130,8 @@ export function useAnuncios(pedidos: Pedido[], cargado: boolean, desbloqueado: b
     if (!sinRecibir.length) return
     const frases = sinRecibir.length === 1 ? anuncioNuevo(sinRecibir[0]) : anuncioPendientes(sinRecibir)
     anunciador.anunciar(frases, { campana: true, clave: 'pendientes', pedidos: sinRecibir.map((p) => p.id) })
+    // Y el aviso grande de una vez, sin esperar a la primera repetición.
+    setAvisos((cola) => [...cola, ...sinRecibir.map((p) => p.id).filter((id) => !cola.includes(id))])
   }, [desbloqueado, cargado])
 
   // 3. Repetición y 4. recordatorio de programados (un solo reloj).

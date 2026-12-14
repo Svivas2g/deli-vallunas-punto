@@ -161,7 +161,14 @@ function CampoDomicilio({ p, acciones }: { p: Pedido; acciones: AccionesPedido }
       id={`dom-${p.id}`}
       etiqueta={p.valor_domicilio == null ? 'Falta poner el valor del domicilio' : 'Valor del domicilio'}
       valorInicial={p.valor_domicilio}
-      guardar={(valor) => acciones.guardarDomicilio(p, valor)}
+      guardar={async (valor) => {
+        // El cambio se pinta antes de que responda el servidor: sin esto, el formulario
+        // desaparece mientras guarda y, si falla, vuelve vacío y se pierde lo escrito.
+        setEditando(true)
+        const r = await acciones.guardarDomicilio(p, valor)
+        if (r === 'conflicto') setEditando(false)
+        return r
+      }}
       alGuardado={() => setEditando(false)}
       alCancelar={editando ? () => setEditando(false) : undefined}
     />
@@ -227,7 +234,7 @@ function Alertas({ p }: { p: Pedido }) {
         ) : (
           <span>
             Este pedido no quedó anotado. Escríbanle por WhatsApp al cliente para confirmarlo
-            {p.telefono?.trim() ? ` (en WhatsApp aparece como «${p.telefono.trim()}»)` : ''}.
+            {p.telefono?.trim() ? ` (en WhatsApp: «${p.telefono.trim()}»)` : ''}.
           </span>
         )}
         {digitos && (

@@ -796,6 +796,70 @@
   }
 }
 
+/* Portátil de 1366: columnas de unos 400 px y 570 px de alto. La tarjeta típica (dos
+   productos) queda por debajo de 460 px para ver más de una por columna. Todo lo
+   principal sigue en 20 px o más (raíz: 19,1 px; productos 23,9; paso 23; nombre 27,8). */
+@media (min-width: 1280px) and (max-width: 1599px) {
+  .tarjeta {
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+  }
+
+  .franja {
+    margin-top: -0.75rem;
+  }
+
+  .tarjeta-cabeza {
+    gap: 0.3rem 0.7rem;
+  }
+
+  .tarjeta-numero {
+    font-size: 2.5rem;
+  }
+
+  .tarjeta-cliente {
+    font-size: 1.45rem;
+  }
+
+  .insignia {
+    font-size: 1.05rem;
+    padding: 0.2rem 0.55rem;
+  }
+
+  .lineas {
+    gap: 0.3rem;
+    padding: 0.4rem 0;
+  }
+
+  .linea {
+    font-size: 1.25rem;
+    line-height: 1.15;
+  }
+
+  .linea-cantidad {
+    font-size: 1.4rem;
+  }
+
+  .linea-paquete {
+    font-size: 0.9em;
+  }
+
+  .boton-detalle {
+    padding-inline: 0.5rem;
+    font-size: 1.05rem;
+  }
+
+  .boton-paso {
+    font-size: 1.2rem;
+    padding-inline: 0.6rem;
+  }
+
+  .boton-paso svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+}
+
 /* Pantalla grande (TV): se lee a 3 m. */
 @media (min-width: 1600px) {
   .linea,

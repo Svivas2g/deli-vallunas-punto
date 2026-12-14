@@ -73,7 +73,21 @@ export function Buscar({
         <span className="buscador-etiqueta">Número del pedido, nombre o teléfono del cliente</span>
         <span className="buscador-campo">
           <Search aria-hidden />
-          <input ref={campo} type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} enterKeyHint="search" />
+          <input
+            ref={campo}
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            enterKeyHint="search"
+            onKeyDown={(e) => {
+              // Con un solo resultado, "Enter" (o "Buscar" en el teclado del celular) lo abre.
+              if (e.key !== 'Enter' || resultados.length !== 1) return
+              e.preventDefault()
+              const p = resultados[0]
+              if (esActivo(p)) alIrA(p.id)
+              else setDesplegado(p.id)
+            }}
+          />
         </span>
       </label>
       <p className="nota">Busca en los pedidos de hoy y de ayer, y en los que siguen sin terminar.</p>

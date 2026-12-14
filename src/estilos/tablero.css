@@ -289,37 +289,17 @@
     padding: 0.4rem 0 1rem;
   }
 
-  /* "Hay 3 pedidos más abajo", al pie de la columna (blanco sobre café: 14,9). */
-.mas-abajo {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 56px;
-  margin: 0.3rem 0.6rem 0.6rem;
-  padding: 0.4rem 1rem;
-  border: 0;
-  border-radius: 12px;
-  background: var(--cafe);
-  color: #fff;
-  font-weight: 800;
-  font-size: 1.15rem;
-  box-shadow: 0 -10px 18px -10px rgba(59, 36, 22, 0.45);
-}
+  /* El pie de la tarjeta (botón del paso) se pega por encima del Deshacer y de
+     "Hay N pedidos más abajo", que van fijos abajo: nunca queda tapado. */
+  .tarjeta-acciones {
+    bottom: var(--alto-avisos, 0px);
+  }
 
-.mas-abajo svg {
-  width: 1.4rem;
-  height: 1.4rem;
-  flex: none;
-}
+  .columna.con-mas-abajo .tarjeta-acciones {
+    bottom: calc(var(--alto-avisos, 0px) + 4.6rem);
+  }
 
-.mas-abajo:active {
-  transform: scale(0.97);
-  background: #2a1a10;
-}
-
-.columna-vacia {
+  .columna-vacia {
     grid-column: 1 / -1;
   }
 
@@ -331,8 +311,8 @@
 /* Celular: pestañas en una fila, rótulo corto "Listos" (alto total ~86 px). */
 @media (max-width: 520px) {
   .pestanas {
-    padding: 0.6rem;
-    gap: 0.4rem;
+    padding: 1.15rem 0.6rem 0.6rem;
+    gap: 0.6rem;
   }
 
   .pestana {
@@ -351,10 +331,16 @@
     display: inline;
   }
 
+  /* El número va en la esquina, como un globo: así "Por atender" cabe entero. */
   .pestana .contador {
-    min-width: 2.2rem;
-    height: 2.2rem;
-    font-size: 1.15rem;
+    position: absolute;
+    top: -1rem;
+    right: -0.4rem;
+    min-width: 1.9rem;
+    height: 1.9rem;
+    padding: 0 0.45rem;
+    font-size: 1.05rem;
+    box-shadow: 0 0 0 3px var(--crema);
   }
 }
 

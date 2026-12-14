@@ -109,7 +109,7 @@ function Tiempo({ p }: { p: Pedido }) {
   // Corto para que quepa en un renglón: "hace 25 min", "hace 1 h 15 min".
   const llego = min < 1 ? 'acaba de llegar' : `hace ${duracion(min)}`
   if (!antesDeSalir) {
-    return <p className="tiempo tiempo-neutro">{min < 1 ? 'Acaba de llegar' : `Llegó hace ${duracionEnPalabras(min)}`}</p>
+    return <p className="tiempo tiempo-neutro">{min < 1 ? 'Acaba de llegar' : `Llegó ${llego}`}</p>
   }
   if (min < 10) {
     return (

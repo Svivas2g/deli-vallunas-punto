@@ -173,6 +173,43 @@
   flex: none;
 }
 
+/* "Buscar un pedido" completo; en tableta horizontal solo "Buscar" para que quepa Ajustes. */
+.buscar-corto {
+  display: none;
+}
+
+@media (min-width: 900px) and (max-width: 1279px) {
+  .barra {
+    column-gap: 0.9rem;
+  }
+
+  .barra-logo {
+    display: none;
+  }
+
+  .barra-hoy {
+    font-size: 1.1rem;
+  }
+
+  .conexion {
+    padding-inline: 0.8rem;
+    font-size: 1rem;
+  }
+
+  .boton-barra {
+    padding-inline: 0.8rem;
+    font-size: 1.05rem;
+  }
+
+  .buscar-largo {
+    display: none;
+  }
+
+  .buscar-corto {
+    display: inline;
+  }
+}
+
 /* Tableta vertical y celular. */
 @media (max-width: 899px) {
   .barra {

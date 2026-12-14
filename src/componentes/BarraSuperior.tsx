@@ -51,9 +51,10 @@ export function BarraSuperior({
         </span>
       </p>
 
-      <button className="boton-barra boton-buscar" onClick={alBuscar}>
+      <button className="boton-barra boton-buscar" onClick={alBuscar} aria-label="Buscar un pedido">
         <Search aria-hidden />
-        Buscar un pedido
+        <span className="buscar-largo">Buscar un pedido</span>
+        <span className="buscar-corto">Buscar</span>
       </button>
 
       <button className="boton-barra" onClick={alAbrirAjustes}>

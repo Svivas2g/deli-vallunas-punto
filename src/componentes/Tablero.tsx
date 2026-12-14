@@ -208,7 +208,7 @@ export function Tablero({
             <section
               key={c.id}
               id={`columna-${c.id}`}
-              className={`columna columna-${c.id} ${pestana === c.id ? 'activa' : ''}`}
+              className={`columna columna-${c.id} ${pestana === c.id ? 'activa' : ''} ${n > 0 ? 'con-mas-abajo' : ''}`}
               aria-labelledby={`titulo-${c.id}`}
             >
               <header className="columna-cabeza">
